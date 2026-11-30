@@ -1,0 +1,67 @@
+Manshoor Plus — Nuxt Staging integration QA
+
+PASS: seven independent Node unit tests (catalog route allowlist, category/pagination, article routes, POST chat validation, image safety).
+PASS: TypeScript syntax parser on 48 scripts (Vue script blocks and .ts server/app source); not full typechecking.
+PASS: package.json and package-lock.json unchanged from source.
+BLOCKED: npm registry DNS EAI_AGAIN; dependencies cannot be installed in this runtime. Full Nuxt build, dependency audit, browser and live integration tests have NOT run.
+NOT DEPLOYED: no verified Vercel project access for this Nuxt source. No database or live website changes.
+
+Added:
+.github/workflows/qa.yml
+DEPLOY-FA.md
+app/composables/useCatalog.ts
+app/pages/chat.vue
+app/pages/courses/[slug].vue
+app/pages/courses/index.vue
+server/api/catalog/[...path].ts
+server/utils/catalog-route.d.mts
+server/utils/catalog-route.mjs
+shared/catalog-image.d.mts
+shared/catalog-image.mjs
+tests/catalog-route.test.mjs
+vercel.json
+
+Modified:
+.env.example
+README.md
+app/components/Contact/ContactForm.vue
+app/components/Contact/ContactMethods.vue
+app/components/course/CourseCard.vue
+app/components/layout/footer.vue
+app/components/layout/header.vue
+app/components/main/Courses.vue
+app/components/main/StatsSection.vue
+app/components/main/hero.vue
+app/components/ui/UiCard.vue
+app/pages/blog/[blog].vue
+app/pages/blog/index.vue
+app/types/course.d.ts
+nuxt.config.ts
+server/utils/authProxy.ts
+
+Excluded from release copy (preserved in original input):
+.cursor/settings.json
+.freebuff/project-id
+.sheet-preview.html
+.tmp-artwork-preview.png
+INSTALL-CMD-FA.md
+JWT-IMPLEMENTATION-FA.md
+PATCH-INSTRUCTIONS-FA.md
+START-HERE-CMD.txt
+app/pages/test/about-hero.vue
+app/pages/test/course-grid.vue
+backend/.env.example
+backend/README.md
+backend/alembic.ini
+backend/alembic/env.py
+backend/alembic/versions/20261029_01_initial_auth.py
+backend/app/__init__.py
+backend/app/config.py
+backend/app/db.py
+backend/app/main.py
+backend/app/models.py
+backend/app/schemas.py
+backend/app/security.py
+backend/requirements-dev.txt
+backend/requirements.txt
+backend/tests/test_auth.py

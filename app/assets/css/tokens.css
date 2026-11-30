@@ -1,0 +1,292 @@
+/*
+ * assets/css/tokens.css
+ *
+ * Application design tokens (the `--app-*` namespace).
+ *
+ * Layering model:
+ *   1. Primitive palettes  -> theme.css  (@theme static, `--color-manshoor-*`)
+ *   2. Semantic UI colors  -> theme.css  (`--ui-bg`, `--ui-text`, ...)
+ *   3. Physical tokens     -> tokens.css (radii, shadows, motion, z-index)
+ *
+ * Mode-agnostic tokens (typography stack, radii, motion, z-index, opacities)
+ * live in `:root` ONLY — identical in light and dark.
+ * Only color-dependent tokens (shadow values, focus ring, selection,
+ * scrollbar, hover overlay) are redefined in `.dark`.
+ *
+ * Typography is FLUID: font sizes use clamp(min, preferred, max) so they
+ * scale smoothly across devices. Reference range: 320px → 1280px viewport.
+ *
+ * Tailwind v4 wiring (--radius-*, --shadow-*, --text-*, etc.) lives in
+ * `@theme` inside theme.css and references these `--app-*` variables.
+ */
+
+:root,
+.light {
+  /* =======================================================
+     Typography — stack consumed by --font-sans in theme.css
+     ======================================================= */
+  --app-font-sans:
+    "YekanBakh", "Vazirmatn", "Vazir", ui-sans-serif, system-ui,
+    -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --app-font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* =======================================================
+     Typography scale — FLUID (clamp)
+     -------------------------------------------------------
+     Formula basis: min@320px → max@1280px.
+     `preferred` = min + (max - min) * (vw - 320) / (1280 - 320)
+     rounded to 3 decimals (rem + vw). All clamp values below
+     are pre-computed so no runtime calc() is needed.
+     ======================================================= */
+
+  /* 8px @320 → 8px @1280 (very small, fixed) */
+  --app-font-size-xxxs: clamp(0.5rem, 0.5rem + 0vw, 0.5rem);
+
+  /* 10px → 10px (fixed) */
+  --app-font-size-xxs: clamp(0.625rem, 0.625rem + 0vw, 0.625rem);
+
+  /* 11px @320 → 12px @1280 */
+  --app-font-size-xs: clamp(0.6875rem, 0.6625rem + 0.125vw, 0.75rem);
+
+  /* 13px @320 → 14px @1280 */
+  --app-font-size-sm: clamp(0.8125rem, 0.7875rem + 0.125vw, 0.875rem);
+
+  /* 15px @320 → 16px @1280 */
+  --app-font-size-base: clamp(0.9375rem, 0.9125rem + 0.125vw, 1rem);
+
+  /* 16px @320 → 18px @1280 */
+  --app-font-size-sm-scale: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+
+  /* 17px @320 → 20px @1280 */
+  --app-font-size-md: clamp(1.0625rem, 0.9875rem + 0.375vw, 1.25rem);
+
+  /* 18px @320 → 22px @1280 (1.375rem final — matches your token) */
+  --app-font-size-lg: clamp(1.125rem, 1.025rem + 0.5vw, 1.375rem);
+
+  /* 22px @320 → 30px @1280 */
+  --app-font-size-xl: clamp(1.375rem, 1.175rem + 1vw, 1.875rem);
+
+  /* 26px @320 → 36px @1280 */
+  --app-font-size-2xl: clamp(1.625rem, 1.375rem + 1.25vw, 2.25rem);
+
+  /* 32px @320 → 48px @1280 */
+  --app-font-size-3xl: clamp(2rem, 1.6rem + 2vw, 3rem);
+
+  /* 40px @320 → 60px @1280 */
+  --app-font-size-4xl: clamp(2.5rem, 1.975rem + 2.625vw, 3.75rem);
+
+  /* 44px @320 → 72px @1280 */
+  --app-font-size-5xl: clamp(2.75rem, 2.025rem + 3.625vw, 4.5rem);
+
+  /* Paragraph sizes (fluid) */
+  --app-font-size-paragraph-large: clamp(1.175rem, 1.125rem + 0.35vw, 1.25rem);   /* 16→18px */
+  --app-font-size-paragraph-base:  clamp(0.9375rem, 0.9125rem + 0.125vw, 1rem); /* 15→16px */
+  --app-font-size-paragraph-small: clamp(0.8125rem, 0.7875rem + 0.125vw, 0.875rem); /* 13→14px */
+
+  /* Display/5 طرح — ثابت در هر دو تم؛ برای عنوان‌های تک‌خطی */
+  --app-font-size-question: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem); /* 20→24px */
+
+  /* Line height tokens (unitless — scale with fluid font-size) */
+  --app-font-line-tight: 1.25;
+  --app-font-line-semi: 1.35;
+  --app-font-line-normal: 1.5;
+  --app-font-line-relaxed: 1.75;
+  --app-font-line-loose: 2;
+  --app-font-line-paragraph: 1.5;
+  --app-font-line-display: 1.15;
+
+  /* Font weight tokens */
+  --app-font-weight-thin: 100;
+  --app-font-weight-extralight: 200;
+  --app-font-weight-light: 300;
+  --app-font-weight-normal: 400;
+  --app-font-weight-medium: 500;
+  --app-font-weight-semibold: 600;
+  --app-font-weight-bold: 700;
+  --app-font-weight-extrabold: 800;
+  --app-font-weight-black: 900;
+
+  /* =======================================================
+     UI radius — identical in light & dark
+     ======================================================= */
+  --app-radius-none: 0;
+  --app-radius-xs: 0.25rem;
+  --app-radius-sm: 0.5rem;
+  --app-radius: 0.75rem;                      /* alias of --ui-radius */
+  --app-radius-lg: 1rem;
+  --app-radius-xl: 1.25rem;
+  --app-radius-2xl: 1.5rem;
+  --app-radius-3xl: 3rem;                     /* 48px — کارت‌های Robotflow */
+  --app-radius-full: 9999px;
+
+  /* Per-corner helpers */
+  --app-radius-card-inner: 0.5rem;
+  --app-radius-card: 2rem;                    /* 32px */
+
+  /* =======================================================
+     Shadows — color-dependent, overridden in .dark
+     ======================================================= */
+  --app-shadow-color: 45 42 39;               /* warm neutral (light)  */
+  --app-shadow-color-dark: 4 11 23;           /* navy floor (dark)     */
+
+  --app-shadow-color-angle: 0.04;
+  --app-shadow-key-angle: 0.07;
+
+  --app-shadow-xs:
+    0 1px 2px rgb(var(--app-shadow-color) / 0.05);
+
+  --app-shadow-sm:
+    0 1px 3px rgb(var(--app-shadow-color) / 0.07),
+    0 1px 2px rgb(var(--app-shadow-color) / 0.05);
+
+  --app-shadow-md:
+    0 4px 6px -1px rgb(var(--app-shadow-color) / 0.08),
+    0 2px 4px -2px rgb(var(--app-shadow-color) / 0.05);
+
+  --app-shadow-lg:
+    0 10px 15px -3px rgb(var(--app-shadow-color) / 0.09),
+    0 4px 6px -4px rgb(var(--app-shadow-color) / 0.06);
+
+  --app-shadow-xl:
+    0 20px 25px -5px rgb(var(--app-shadow-color) / 0.11),
+    0 8px 10px -6px rgb(var(--app-shadow-color) / 0.07);
+
+  --app-shadow-2xl:
+    0 25px 50px -12px rgb(var(--app-shadow-color) / 0.15);
+
+  /* Named component shadows */
+  --app-shadow-card: var(--app-shadow-sm);
+  --app-shadow-dropdown: var(--app-shadow-lg);
+  --app-shadow-modal: var(--app-shadow-xl);
+  --app-shadow-tooltip: var(--app-shadow-md);
+  --app-shadow-input-focus:
+    0 0 0 1px var(--ui-color-primary-500),
+    0 1px 2px rgb(var(--app-shadow-color) / 0.05);
+
+  /* =======================================================
+     Focus — color-dependent
+     ======================================================= */
+  --app-focus-ring-color: var(--ui-color-primary-500);
+  --app-focus-ring-offset-color: var(--ui-bg);
+
+  /* =======================================================
+     Motion — identical in light & dark
+     ======================================================= */
+  --app-duration-instant: 100ms;
+  --app-duration-fast: 150ms;
+  --app-duration-base: 200ms;
+  --app-duration-slow: 350ms;
+  --app-duration-deliberate: 500ms;
+
+  --app-ease-out-soft: cubic-bezier(0.33, 1, 0.68, 1);
+  --app-ease-in-out-smooth: cubic-bezier(0.65, 0, 0.35, 1);
+  --app-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --app-translate-y-sm: 0.25rem;
+  --app-translate-y-lg: 0.75rem;
+
+  /* =======================================================
+     State opacities — identical in light & dark
+     ======================================================= */
+  --app-disabled-opacity: 0.45;
+  --app-muted-opacity: 0.6;
+
+  /* Color-dependent hover overlay */
+  --app-hover-overlay: rgb(var(--app-shadow-color) / 0.04);
+
+  /* =======================================================
+     Z-index scale — identical in light & dark
+     ======================================================= */
+  --app-z-base: 0;
+  --app-z-raised: 10;
+  --app-z-sticky: 100;
+  --app-z-header: 200;
+  --app-z-dropdown: 300;
+  --app-z-overlay: 400;
+  --app-z-modal: 500;
+  --app-z-popover: 600;
+  --app-z-toast: 700;
+  --app-z-tooltip: 800;
+
+  /* =======================================================
+     Dark CTA band — blog Hero
+     (Robotflow "Section CTA / V3" — Figma node 18691:15774)
+     -------------------------------------------------------
+     Always-dark surface, handled the same way as the footer:
+     these values never flip with the colour mode, because the
+     band ships from Figma as a fixed dark surface.
+     ======================================================= */
+  --app-cta-bg: #090a0c;        /* band background          */
+  --app-cta-field: #121418;     /* newsletter input pill     */
+  --app-cta-label: #050607;     /* "Subscribe" label on white */
+  --app-cta-muted: #b6bcc9;     /* supporting paragraph      */
+  --app-cta-radius: 2.5rem;     /* 40px — band bottom corners */
+
+  /* =======================================================
+     Mode-dependent application chrome
+     ======================================================= */
+  --app-accent: var(--ui-primary);
+
+  --app-selection-bg: color-mix(
+    in srgb, var(--ui-primary) 22%, transparent);
+  --app-selection-text: var(--ui-text-highlighted);
+
+  --app-scrollbar-track: var(--ui-color-neutral-200);
+  --app-scrollbar-thumb: var(--ui-color-neutral-400);
+  --app-scrollbar-thumb-hover: var(--ui-color-neutral-500);
+}
+
+/* =======================================================
+   Dark mode — only tokens whose value actually changes.
+   Typography scale, line-heights, radii, motion, z-index,
+   opacities stay inherited from :root (identical).
+   ======================================================= */
+
+.dark {
+  /* Shadows — darker color, raised seen alpha */
+  --app-shadow-color: var(--app-shadow-color-dark);
+  --app-shadow-color-angle: 0.3;
+  --app-shadow-key-angle: 0.45;
+
+  --app-shadow-xs:
+    0 1px 2px rgb(var(--app-shadow-color) / 0.25);
+
+  --app-shadow-sm:
+    0 1px 3px rgb(var(--app-shadow-color) / 0.3),
+    0 1px 2px rgb(var(--app-shadow-color) / 0.2);
+
+  --app-shadow-md:
+    0 4px 6px -1px rgb(var(--app-shadow-color) / 0.35),
+    0 2px 4px -2px rgb(var(--app-shadow-color) / 0.25);
+
+  --app-shadow-lg:
+    0 10px 15px -3px rgb(var(--app-shadow-color) / 0.4),
+    0 4px 6px -4px rgb(var(--app-shadow-color) / 0.3);
+
+  --app-shadow-xl:
+    0 20px 25px -5px rgb(var(--app-shadow-color) / 0.45),
+    0 8px 10px -6px rgb(var(--app-shadow-color) / 0.3);
+
+  --app-shadow-2xl:
+    0 25px 50px -12px rgb(var(--app-shadow-color) / 0.55);
+
+  --app-shadow-input-focus:
+    0 0 0 1px var(--ui-color-primary-400),
+    0 1px 2px rgb(var(--app-shadow-color) / 0.3);
+
+  /* Focus */
+  --app-focus-ring-color: var(--ui-color-primary-400);
+
+  /* Hover overlay */
+  --app-hover-overlay: rgb(255 255 255 / 0.06);
+
+  /* Chrome */
+  --app-selection-bg: color-mix(
+    in srgb, var(--ui-primary) 35%, transparent);
+
+  --app-scrollbar-track: var(--ui-color-neutral-900);
+  --app-scrollbar-thumb: var(--ui-color-neutral-700);
+  --app-scrollbar-thumb-hover: var(--ui-color-neutral-600);
+}

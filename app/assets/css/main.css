@@ -1,0 +1,43 @@
+/*
+ * Global application stylesheet.
+ * Keep this file small: Nuxt UI owns component styling; this file owns
+ * global CSS primitives, typography and application-wide behavior.
+ */
+
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@import "./fonts.css";
+@import "./tokens.css";
+@import "./theme.css";
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background: var(--ui-bg);
+    color: var(--ui-text);
+  }
+
+  body {
+    min-width: 20rem;
+    min-height: 100dvh;
+    background: var(--ui-bg);
+    color: var(--ui-text);
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--ui-primary) 22%, transparent);
+    color: var(--ui-text-highlighted);
+  }
+
+  :where(button, a, input, textarea, select):disabled {
+    cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

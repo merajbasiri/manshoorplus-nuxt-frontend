@@ -1,0 +1,142 @@
+/* assets/css/custom.css */
+
+/* =========================================================
+   Global Base Styles
+   ========================================================= */
+
+/* Nuxt UI already applies text-default / bg-default on <body> and the
+   html/body colors follow the --ui-bg / --ui-text variables (see theme.css).
+
+   Font family is set via --font-sans in main.css (@theme). */
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* -----------------------------------------------------------------
+   Heading defaults
+   -----------------------------------------------------------------
+   These MUST live inside `@layer base`.
+
+   Tailwind v4 emits its utilities inside the `utilities` layer, and
+   unlayered CSS always outranks layered CSS — so an unlayered
+   `h2 { font-size: 1.5rem }` silently beat every `text-3xl` /
+   `sm:text-4xl` utility on the site (every h2 rendered at a flat
+   24px). Base layer participation gives element defaults the lowest
+   priority, so utilities win again while bare <h2>/<h3> still get
+   these values.
+   ----------------------------------------------------------------- */
+@layer base {
+  h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-top: 0.75rem;
+    margin-bottom: 0.75rem;
+    letter-spacing: -0.02em;
+  }
+
+  h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+    margin-top: 0.5rem;
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* =========================================================
+   Focus
+   ---------------------------------------------------------
+   The global single-outline-color rules live in main.css —
+   they need `@apply`, which requires the Tailwind theme
+   imported in the same file.
+   ========================================================= */
+
+/* =========================================================
+   Selection
+   ========================================================= */
+
+::selection {
+  background: var(--app-selection-bg);
+  color: var(--app-selection-text);
+}
+
+/* =========================================================
+   Scrollbar
+   ========================================================= */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--app-scrollbar-thumb) var(--app-scrollbar-track);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--app-scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--app-scrollbar-thumb);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--app-scrollbar-thumb-hover);
+}
+
+/* =========================================================
+   Theme Transition
+   ========================================================= */
+
+/*
+ * Do NOT put transition on every element.
+ * It causes unnecessary animation and can hurt UX.
+ */
+
+.theme-transition,
+.theme-transition * {
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.no-transition,
+.no-transition * {
+  transition: none !important;
+}
+
+/* =========================================================
+   Reduced Motion
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 4s linear infinite;
+}

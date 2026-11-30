@@ -1,0 +1,77 @@
+/* assets/css/fonts.css */
+
+/* =========================================================
+   Yekan Bakh Font Family
+   ========================================================= */
+
+@font-face {
+  font-family: 'YekanBakh';
+  font-style: normal;
+  font-weight: 100;
+  font-display: swap;
+  src: url('~/assets/fonts/114 yekan-bakh/yekan-bakh/Yekan Bakh Webfonts/fonts/woff2/YekanBakh-Thin.woff2') format('woff2'),
+       url('~/assets/fonts/114 yekan-bakh/yekan-bakh/Yekan Bakh Webfonts/fonts/woff/YekanBakh-Thin.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'YekanBakh';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url('~/assets/fonts/114 yekan-bakh/yekan-bakh/Yekan Bakh Webfonts/fonts/woff2/YekanBakh-Light.woff2') format('woff2'),
+       url('~/assets/fonts/114 yekan-bakh/yekan-bakh/Yekan Bakh Webfonts/fonts/woff/YekanBakh-Light.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'YekanBakh';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('~/assets/fonts/114 yekan-bakh/yekan-bakh/Yekan Bakh Webfonts/fonts/woff2/YekanBakh-Regular.woff2') format('woff2'),
+       url('~/assets/fonts/114 yekan-bakh/yekan-bakh/Yekan Bakh Webfonts/fonts/woff/YekanBakh-Regular.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'YekanBakh';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('~/assets/fonts/114 yekan-bakh/yekan-bakh/Yekan Bakh Webfonts/fonts/woff2/YekanBakh-SemiBold.woff2') format('woff2'),
+       url('~/assets/fonts/114 yekan-bakh/yekan-bakh/Yekan Bakh Webfonts/fonts/woff/YekanBakh-SemiBold.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'YekanBakh';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('~/assets/fonts/114 yekan-bakh/yekan-bakh/Yekan Bakh Webfonts/fonts/woff2/YekanBakh-Bold.woff2') format('woff2'),
+       url('~/assets/fonts/114 yekan-bakh/yekan-bakh/Yekan Bakh Webfonts/fonts/woff/YekanBakh-Bold.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'YekanBakh';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('~/assets/fonts/114 yekan-bakh/yekan-bakh/Yekan Bakh Webfonts/fonts/woff2/YekanBakh-ExtraBold.woff2') format('woff2'),
+       url('~/assets/fonts/114 yekan-bakh/yekan-bakh/Yekan Bakh Webfonts/fonts/woff/YekanBakh-ExtraBold.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'YekanBakh';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url('~/assets/fonts/114 yekan-bakh/yekan-bakh/Yekan Bakh Webfonts/fonts/woff2/YekanBakh-Black.woff2') format('woff2'),
+       url('~/assets/fonts/114 yekan-bakh/yekan-bakh/Yekan Bakh Webfonts/fonts/woff/YekanBakh-Black.woff') format('woff');
+}
+
+@font-face {
+  font-family: 'YekanBakh';
+  font-style: normal;
+  font-weight: 950;
+  font-display: swap;
+  src: url('~/assets/fonts/114 yekan-bakh/yekan-bakh/Yekan Bakh Webfonts/fonts/woff2/YekanBakh-ExtraBlack.woff2') format('woff2'),
+       url('~/assets/fonts/114 yekan-bakh/yekan-bakh/Yekan Bakh Webfonts/fonts/woff/YekanBakh-ExtraBlack.woff') format('woff');
+}

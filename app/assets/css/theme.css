@@ -1,0 +1,303 @@
+/*
+ * Manshoor Plus — Design Tokens
+ * Nuxt UI v3 / Tailwind CSS v4
+ *
+ * White / Black foundation
+ * Blue primary brand
+ * Red accent brand
+ *
+ * The `@theme` block below wires the `--app-*` tokens from tokens.css
+ * into Tailwind's utility generator:
+ *   --radius-*  -> rounded-*
+ *   --shadow-*  -> shadow-*
+ *   --text-*    -> text-*  (with --text-*--line-height)
+ *   --font-*    -> font-*
+ *
+ * Font sizes are FLUID (see tokens.css) — no extra responsive
+ * classes are needed in markup; `text-lg` etc. already scale.
+ */
+
+@theme static {
+  /* Brand Blue */
+  --color-manshoor-blue-50: #eef4ff;
+  --color-manshoor-blue-100: #dce9ff;
+  --color-manshoor-blue-200: #bfd4ff;
+  --color-manshoor-blue-300: #91b5ff;
+  --color-manshoor-blue-400: #5f91ff;
+  --color-manshoor-blue-500: #2f74ff;
+  --color-manshoor-blue-600: #0b57d0;
+  --color-manshoor-blue-700: #083b91;
+  --color-manshoor-blue-800: #062d70;
+  --color-manshoor-blue-900: #051f4d;
+  --color-manshoor-blue-950: #03132f;
+
+  /* Brand Red */
+  --color-manshoor-red-50: #fff1f2;
+  --color-manshoor-red-100: #ffe1e4;
+  --color-manshoor-red-200: #ffc5cb;
+  --color-manshoor-red-300: #ff8f9a;
+  --color-manshoor-red-400: #ff6975;
+  --color-manshoor-red-500: #ff4d5a;
+  --color-manshoor-red-600: #e31b2d;
+  --color-manshoor-red-700: #b31222;
+  --color-manshoor-red-800: #8e0e1b;
+  --color-manshoor-red-900: #640a12;
+  --color-manshoor-red-950: #380408;
+
+  /* Neutral — true grayscale */
+  --color-manshoor-neutral-0: #ffffff;
+  --color-manshoor-neutral-50: #fafafa;
+  --color-manshoor-neutral-100: #f5f5f5;
+  --color-manshoor-neutral-200: #e5e5e5;
+  --color-manshoor-neutral-300: #d4d4d4;
+  --color-manshoor-neutral-400: #a3a3a3;
+  --color-manshoor-neutral-500: #737373;
+  --color-manshoor-neutral-600: #525252;
+  --color-manshoor-neutral-700: #404040;
+  --color-manshoor-neutral-800: #262626;
+  --color-manshoor-neutral-900: #171717;
+  --color-manshoor-neutral-950: #000000;
+}
+
+/* =========================================================
+   Tailwind v4 — map `--app-*` tokens to Tailwind namespaces.
+   ========================================================= */
+
+@theme {
+  /* ----- Font families ----- */
+  --font-sans: var(--app-font-sans);
+  --font-mono: var(--app-font-mono);
+
+  /* ----- Text sizes (fluid font-size + paired line-height) -----
+     Tailwind v4 reads `--text-<name>` for font-size and
+     `--text-<name>--line-height` for the paired line-height.
+     Because font-size is a clamp(), the utility scales
+     smoothly between 320px and 1280px viewport. */
+  --text-xxxs: var(--app-font-size-xxxs);
+  --text-xxxs--line-height: var(--app-font-line-tight);
+
+  --text-xxs: var(--app-font-size-xxs);
+  --text-xxs--line-height: var(--app-font-line-tight);
+
+  --text-xs: var(--app-font-size-xs);
+  --text-xs--line-height: var(--app-font-line-normal);
+
+  --text-sm: var(--app-font-size-sm);
+  --text-sm--line-height: var(--app-font-line-normal);
+
+  --text-base: var(--app-font-size-base);
+  --text-base--line-height: var(--app-font-line-normal);
+
+  --text-lg: var(--app-font-size-lg);
+  --text-lg--line-height: var(--app-font-line-relaxed);
+
+  --text-xl: var(--app-font-size-xl);
+  --text-xl--line-height: var(--app-font-line-relaxed);
+
+  --text-2xl: var(--app-font-size-2xl);
+  --text-2xl--line-height: var(--app-font-line-loose);
+
+  --text-3xl: var(--app-font-size-3xl);
+  --text-3xl--line-height: var(--app-font-line-loose);
+
+  --text-4xl: var(--app-font-size-4xl);
+  --text-4xl--line-height: var(--app-font-line-loose);
+
+  --text-5xl: var(--app-font-size-5xl);
+  --text-5xl--line-height: var(--app-font-line-loose);
+
+  /* Extra semantic sizes (fluid) */
+  --text-paragraph-large: var(--app-font-size-paragraph-large);
+  --text-paragraph-large--line-height: var(--app-font-line-paragraph);
+
+  --text-paragraph-base: var(--app-font-size-paragraph-base);
+  --text-paragraph-base--line-height: var(--app-font-line-normal);
+
+  --text-paragraph-small: var(--app-font-size-paragraph-small);
+  --text-paragraph-small--line-height: var(--app-font-line-normal);
+
+  --text-question: var(--app-font-size-question);
+  --text-question--line-height: var(--app-font-line-tight);
+
+  /* ----- Border radius ----- */
+  --radius-none: var(--app-radius-none);
+  --radius-xs: var(--app-radius-xs);
+  --radius-sm: var(--app-radius-sm);
+  --radius: var(--app-radius);          /* used by `rounded` */
+  --radius-lg: var(--app-radius-lg);
+  --radius-xl: var(--app-radius-xl);
+  --radius-2xl: var(--app-radius-2xl);
+  --radius-3xl: var(--app-radius-3xl);
+  --radius-full: var(--app-radius-full);
+
+  /* Semantic, project-specific radii */
+  --radius-card: var(--app-radius-card);
+  --radius-card-inner: var(--app-radius-card-inner);
+
+  /* ----- Shadows ----- */
+  --shadow-xs: var(--app-shadow-xs);
+  --shadow-sm: var(--app-shadow-sm);
+  --shadow-md: var(--app-shadow-md);
+  --shadow-lg: var(--app-shadow-lg);
+  --shadow-xl: var(--app-shadow-xl);
+  --shadow-2xl: var(--app-shadow-2xl);
+
+  /* Semantic component shadows */
+  --shadow-card: var(--app-shadow-card);
+  --shadow-dropdown: var(--app-shadow-dropdown);
+  --shadow-modal: var(--app-shadow-modal);
+  --shadow-tooltip: var(--app-shadow-tooltip);
+  --shadow-input-focus: var(--app-shadow-input-focus);
+
+  /* ----- Motion (duration / easing) ----- */
+  --duration-instant: var(--app-duration-instant);
+  --duration-fast: var(--app-duration-fast);
+  --duration-base: var(--app-duration-base);
+  --duration-slow: var(--app-duration-slow);
+  --duration-deliberate: var(--app-duration-deliberate);
+
+  --ease-out-soft: var(--app-ease-out-soft);
+  --ease-in-out-smooth: var(--app-ease-in-out-smooth);
+  --ease-spring: var(--app-ease-spring);
+
+  /* ----- Z-index ----- */
+  --z-base: var(--app-z-base);
+  --z-raised: var(--app-z-raised);
+  --z-sticky: var(--app-z-sticky);
+  --z-header: var(--app-z-header);
+  --z-dropdown: var(--app-z-dropdown);
+  --z-overlay: var(--app-z-overlay);
+  --z-modal: var(--app-z-modal);
+  --z-popover: var(--app-z-popover);
+  --z-toast: var(--app-z-toast);
+  --z-tooltip: var(--app-z-tooltip);
+
+  /* ----- Dark CTA band (blog Hero) — always-dark surfaces ----- */
+  --color-cta-bg: var(--app-cta-bg);
+  --color-cta-field: var(--app-cta-field);
+  --color-cta-label: var(--app-cta-label);
+  --color-cta-muted: var(--app-cta-muted);
+  --radius-cta: var(--app-cta-radius);
+
+  /* 16 → 18px body copy (Figma "Paragraph/Large" = 18px at 1440). */
+  --text-lead: var(--app-font-size-sm-scale);
+  --text-lead--line-height: var(--app-font-line-paragraph);
+}
+
+/* =========================================
+   LIGHT MODE
+   ========================================= */
+
+:root,
+.light {
+  color-scheme: light;
+
+  /* Brand scales */
+  --ui-color-primary-50: var(--color-manshoor-blue-50);
+  --ui-color-primary-100: var(--color-manshoor-blue-100);
+  --ui-color-primary-200: var(--color-manshoor-blue-200);
+  --ui-color-primary-300: var(--color-manshoor-blue-300);
+  --ui-color-primary-400: var(--color-manshoor-blue-400);
+  --ui-color-primary-500: var(--color-manshoor-blue-500);
+  --ui-color-primary-600: var(--color-manshoor-blue-600);
+  --ui-color-primary-700: var(--color-manshoor-blue-700);
+  --ui-color-primary-800: var(--color-manshoor-blue-800);
+  --ui-color-primary-900: var(--color-manshoor-blue-900);
+  --ui-color-primary-950: var(--color-manshoor-blue-950);
+
+  --ui-color-secondary-50: var(--color-manshoor-red-50);
+  --ui-color-secondary-100: var(--color-manshoor-red-100);
+  --ui-color-secondary-200: var(--color-manshoor-red-200);
+  --ui-color-secondary-300: var(--color-manshoor-red-300);
+  --ui-color-secondary-400: var(--color-manshoor-red-400);
+  --ui-color-secondary-500: var(--color-manshoor-red-500);
+  --ui-color-secondary-600: var(--color-manshoor-red-600);
+  --ui-color-secondary-700: var(--color-manshoor-red-700);
+  --ui-color-secondary-800: var(--color-manshoor-red-800);
+  --ui-color-secondary-900: var(--color-manshoor-red-900);
+  --ui-color-secondary-950: var(--color-manshoor-red-950);
+
+  --ui-color-neutral-0: var(--color-manshoor-neutral-0);
+  --ui-color-neutral-50: var(--color-manshoor-neutral-50);
+  --ui-color-neutral-100: var(--color-manshoor-neutral-100);
+  --ui-color-neutral-200: var(--color-manshoor-neutral-200);
+  --ui-color-neutral-300: var(--color-manshoor-neutral-300);
+  --ui-color-neutral-400: var(--color-manshoor-neutral-400);
+  --ui-color-neutral-500: var(--color-manshoor-neutral-500);
+  --ui-color-neutral-600: var(--color-manshoor-neutral-600);
+  --ui-color-neutral-700: var(--color-manshoor-neutral-700);
+  --ui-color-neutral-800: var(--color-manshoor-neutral-800);
+  --ui-color-neutral-900: var(--color-manshoor-neutral-900);
+  --ui-color-neutral-950: var(--color-manshoor-neutral-950);
+
+  /* Brand aliases */
+  --ui-primary: var(--ui-color-primary-600);
+  --ui-secondary: var(--ui-color-secondary-600);
+
+  /* Surfaces */
+  --ui-bg: #ffffff;
+  --ui-bg-muted: #fafafa;
+  --ui-bg-elevated: #ffffff;
+  --ui-bg-accented: #f5f5f5;
+  --ui-bg-strong: #e5e5e5;
+  --ui-bg-inverted: #000000;
+
+  /* Text */
+  --ui-text: #171717;
+  --ui-text-muted: #525252;
+  --ui-text-dimmed: #737373;
+  --ui-text-highlighted: #000000;
+  --ui-text-inverted: #ffffff;
+
+  /* Borders */
+  --ui-border: #e5e5e5;
+  --ui-border-muted: #f0f0f0;
+  --ui-border-accented: #d4d4d4;
+  --ui-border-inverted: #262626;
+
+  /* Layout */
+  --ui-radius: 0.75rem;
+  --ui-container: var(--container-7xl);
+  --ui-header-height: 4.5rem;
+
+  /* Footer */
+  --ui-footer-bg: #000000;
+  --ui-footer-text: #ffffff;
+}
+
+/* =========================================
+   DARK MODE — colors only
+   ========================================= */
+
+.dark {
+  color-scheme: dark;
+
+  /* Brighter brand colors on black surfaces */
+  --ui-primary: var(--ui-color-primary-400);
+  --ui-secondary: var(--ui-color-secondary-400);
+
+  /* Surfaces */
+  --ui-bg: #000000;
+  --ui-bg-muted: #0a0a0a;
+  --ui-bg-elevated: #111111;
+  --ui-bg-accented: #1a1a1a;
+  --ui-bg-strong: #404040;
+  --ui-bg-inverted: #ffffff;
+
+  /* Text */
+  --ui-text: #f5f5f5;
+  --ui-text-muted: #d4d4d4;
+  --ui-text-dimmed: #a3a3a3;
+  --ui-text-highlighted: #ffffff;
+  --ui-text-inverted: #000000;
+
+  /* Borders */
+  --ui-border: #262626;
+  --ui-border-muted: #171717;
+  --ui-border-accented: #404040;
+  --ui-border-inverted: #f5f5f5;
+
+  /* Footer */
+  --ui-footer-bg: #000000;
+  --ui-footer-text: #ffffff;
+}

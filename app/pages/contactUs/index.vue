@@ -1,0 +1,4 @@
+<template>
+    <ContactForm/>
+    <ContactMethods/>
+</template>
