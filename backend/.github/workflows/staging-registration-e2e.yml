@@ -1,0 +1,52 @@
+name: Staging registration E2E (synthetic data only)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/staging-registration-e2e.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Exercise public course and lead creation via HTTPS
+        env:
+          API_BASE: https://manshoorplus-auth-staging.vercel.app
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import json, os, urllib.error, urllib.request
+          base=os.environ["API_BASE"].rstrip("/")
+          def call(method, path, data=None, headers=None):
+              body=None if data is None else json.dumps(data,ensure_ascii=False).encode("utf-8")
+              hdr={"Content-Type":"application/json","User-Agent":"ManshoorPlus-Staging-E2E/1.0",**(headers or {})}
+              req=urllib.request.Request(base+path, data=body, headers=hdr, method=method)
+              try:
+                  with urllib.request.urlopen(req, timeout=25) as r:
+                      return r.status, json.loads(r.read().decode("utf-8"))
+              except urllib.error.HTTPError as e:
+                  return e.code, json.loads(e.read().decode("utf-8"))
+          s,courses=call("GET","/api/v1/courses")
+          assert s==200, ("courses",s)
+          s,course=call("GET","/api/v1/courses/staging-api-test-only")
+          assert s==200 and course["id"]=="00000000-0000-4000-8000-000000000111", ("course",s)
+          s,sessions=call("GET","/api/v1/courses/staging-api-test-only/sessions")
+          assert s==200 and sessions["items"], ("sessions",s)
+          payload={"full_name":"تست سیستمی","phone":"09100000000","course_id":course["id"],
+              "session_id":sessions["items"][0]["id"],"preferred_mode":"online",
+              "consent":True,"utm":{"source":"ci","medium":"staging"}}
+          key="staging-e2e-"+os.environ["RUN_ID"]
+          a,first=call("POST","/api/v1/registrations",payload,{"Idempotency-Key":key})
+          assert a==201 and first["status"]=="new", ("register",a,first.get("error"))
+          b,again=call("POST","/api/v1/registrations",payload,{"Idempotency-Key":key})
+          assert b==201 and first["id"]==again["id"], ("idempotency",b)
+          c,duplicate=call("POST","/api/v1/registrations",payload)
+          assert c==409, ("duplicate",c)
+          print("STAGING REGISTRATION E2E PASS: courses=200, sessions=200, register=201, replay=201, duplicate=409")
+          PY

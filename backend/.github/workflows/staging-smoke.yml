@@ -1,0 +1,61 @@
+name: Staging HTTPS smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/staging-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify public API, RBAC and cache behavior
+        env:
+          BASE_URL: https://manshoorplus-auth-staging.vercel.app
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.error, urllib.request
+
+          base = os.environ["BASE_URL"].rstrip("/")
+
+          def fetch(path):
+              request = urllib.request.Request(
+                  base + path, headers={"User-Agent": "ManshoorPlus-CI-Staging-Smoketest/1.0"}
+              )
+              try:
+                  with urllib.request.urlopen(request, timeout=15) as resp:
+                      return resp.status, dict(resp.headers), resp.read(4096).decode("utf-8")
+              except urllib.error.HTTPError as exc:
+                  return exc.code, dict(exc.headers), exc.read(4096).decode("utf-8")
+
+          for attempt in range(20):
+              try:
+                  health = fetch("/health")
+                  courses = fetch("/api/v1/courses")
+                  absent = fetch("/api/v1/courses/smoke-check-nonexistent-course")
+                  unauthorized = fetch("/api/v1/admin/courses")
+                  auth = fetch("/auth/me")
+                  body = json.loads(courses[2]) if courses[0] == 200 else {}
+                  checks = {
+                      "health": health[0] == 200 and json.loads(health[2]).get("status") == "ok",
+                      "courses": courses[0] == 200 and "items" in body and "total" in body,
+                      "missing_course": absent[0] == 404,
+                      "staff_guard": unauthorized[0] == 401,
+                      "auth_cache": auth[0] == 401 and "no-store" in auth[1].get("Cache-Control", "").lower(),
+                  }
+                  print(f"Attempt {attempt+1}: {checks}")
+                  if all(checks.values()):
+                      print("STAGING SMOKE: PASS")
+                      break
+              except Exception as e:
+                  print(f"Attempt {attempt+1}: {type(e).__name__} — {e}")
+              if attempt == 19:
+                  raise SystemExit("STAGING SMOKE: FAIL; inspect Vercel deployment and logs")
+              time.sleep(5)
+          PY

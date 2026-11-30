@@ -1,0 +1,192 @@
+{
+  "info": {
+    "name": "Manshoor Plus | Public Articles DTO v0.6",
+    "description": "Read-only article response contract on the existing FastAPI CMS. No secrets or login needed. For per-page response, stable UUID IDs, author/category IDs may be null until real data models exist.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://manshoorplus-auth-staging.vercel.app"
+    },
+    {
+      "key": "article_slug",
+      "value": "ai-beginners-guide-demo"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 • List articles with meta and links",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/v1/articles?page=1&per_page=10",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "articles"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "per_page",
+              "value": "10"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const doc = pm.response.json();",
+              "pm.test('Envelope', () => pm.expect(doc).to.have.all.keys('success', 'message', 'data', 'meta', 'links'));",
+              "pm.test('Success and articles array', () => {pm.expect(doc.success).to.eql(true);pm.expect(doc.data).to.be.an('array');});",
+              "pm.test('Pagination metadata', () => {pm.expect(doc.meta.current_page).to.be.a('number');pm.expect(doc.meta.total).to.be.a('number');pm.expect(doc.links.self).to.be.a('string');});",
+              "if(doc.data.length)pm.collectionVariables.set('article_slug',doc.data[0].slug);"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "02 • Filter by category, featured and sort",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/v1/articles?page=1&per_page=10&category=%D9%87%D9%88%D8%B4%20%D9%85%D8%B5%D9%86%D9%88%D8%B9%DB%8C&featured=true&sort=newest",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "articles"
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "per_page",
+              "value": "10"
+            },
+            {
+              "key": "category",
+              "value": "هوش مصنوعی"
+            },
+            {
+              "key": "featured",
+              "value": "true"
+            },
+            {
+              "key": "sort",
+              "value": "newest"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const d=pm.response.json();",
+              "pm.test('Filtered links retain filters', () => pm.expect(d.links.self).to.include('category='));"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "03 • Article details by slug",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/v1/articles/{{article_slug}}?locale=fa",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "articles",
+            "{{article_slug}}"
+          ],
+          "query": [
+            {
+              "key": "locale",
+              "value": "fa"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const d=pm.response.json();",
+              "pm.test('Details include body and SEO keys', () => {pm.expect(d.data).to.have.property('body');pm.expect(d.data).to.have.property('seo_title');});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "04 • Available categories and tags",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/v1/articles/filters?locale=fa",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "articles",
+            "filters"
+          ],
+          "query": [
+            {
+              "key": "locale",
+              "value": "fa"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const d=pm.response.json();",
+              "pm.test('Available filters', () => {pm.expect(d.data.categories).to.be.an('array');pm.expect(d.data.tags).to.be.an('array');});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    }
+  ]
+}

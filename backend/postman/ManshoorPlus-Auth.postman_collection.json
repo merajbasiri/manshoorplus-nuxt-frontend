@@ -1,0 +1,416 @@
+{
+  "info": {
+    "name": "Manshoor Plus | FastAPI JWT Auth + Sessions (v0.4)",
+    "_postman_id": "e680f641-f4d7-4b85-b845-b2fa5a4873ed",
+    "description": "Source-aligned private FastAPI JWT Auth collection. Import the matching local environment template, select it, then set a unique user_email and strong user_password locally. Run Health → Register → Login → Me → Refresh → Logout. Access token expires in 900 seconds; refresh JWT rotates. Do not export real credentials or JWTs. Production FastAPI should only be called through trusted Nuxt/Nitro server.\\nSession-management endpoints require a current access JWT and must run with a test account. Only Nuxt/Nitro sets HttpOnly cookies.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth flow (run in order)",
+      "description": "Register with a new unique email for each complete run, otherwise 409 is expected.",
+      "item": [
+        {
+          "name": "01 • Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "No JWT needed. Expected 200 and {status: ok}."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.test(\"Healthy\", () => pm.expect(pm.response.json().status).to.eql(\"ok\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 • Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Creates a test user; use a UNIQUE user_email for each run. Successful response stores JWTs in selected Postman environment. Do not export populated environment.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"{{full_name}}\",\n  \"email\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Access token expires in 900 seconds\", () => pm.expect(data.expires_in).to.eql(900));",
+                  "  pm.test(\"Token pair included\", () => {",
+                  "    pm.expect(data.token_type).to.eql(\"bearer\");",
+                  "    pm.expect(data.access_token).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(data.refresh_token).to.be.a(\"string\").and.not.empty;",
+                  "  });",
+                  "  if (data.access_token && data.refresh_token) {",
+                  "    pm.environment.set(\"access_token\", data.access_token);",
+                  "    pm.environment.set(\"refresh_token\", data.refresh_token);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 • Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Use local user_email/user_password variables. Five failed attempts per email within 15 minutes lead to HTTP 429. A successful login creates a new session and stores tokens.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{user_email}}\",\n  \"password\": \"{{user_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.test(\"Access token expires in 900 seconds\", () => pm.expect(data.expires_in).to.eql(900));",
+                  "  pm.test(\"Token pair included\", () => {",
+                  "    pm.expect(data.token_type).to.eql(\"bearer\");",
+                  "    pm.expect(data.access_token).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(data.refresh_token).to.be.a(\"string\").and.not.empty;",
+                  "  });",
+                  "  if (data.access_token && data.refresh_token) {",
+                  "    pm.environment.set(\"access_token\", data.access_token);",
+                  "    pm.environment.set(\"refresh_token\", data.refresh_token);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 • My Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Requires Authorization: Bearer <access_token>. Expected 200, returns user profile without password. Expired token yields 401."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if(pm.response.code === 200) {",
+                  "  const user=pm.response.json();",
+                  "  pm.test(\"Safe user payload\", () => {",
+                  "    pm.expect(user.id).to.be.a(\"string\");",
+                  "    pm.expect(user.full_name).to.be.a(\"string\");",
+                  "    pm.expect(user.email).to.be.a(\"string\");",
+                  "    pm.expect(user).not.to.have.property(\"password_hash\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 • Rotate Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Refresh-Token",
+                "value": "Bearer {{refresh_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Use X-Refresh-Token: Bearer <current refresh token>. Returns NEW access and refresh tokens. The previous refresh token is single-use and becomes invalid. Manual Postman action, not a scheduler."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if(pm.response.code === 200){",
+                  "  const old=pm.environment.get(\"refresh_token\"), data=pm.response.json();",
+                  "  pm.test(\"Rotated token pair\", () => {",
+                  "    pm.expect(data.expires_in).to.eql(900);",
+                  "    pm.expect(data.access_token).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(data.refresh_token).to.be.a(\"string\").and.not.empty;",
+                  "    if(old) pm.expect(data.refresh_token).not.to.eql(old);",
+                  "  });",
+                  "  if(data.access_token && data.refresh_token){",
+                  "    pm.environment.set(\"access_token\",data.access_token);",
+                  "    pm.environment.set(\"refresh_token\",data.refresh_token);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 • Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Refresh-Token",
+                "value": "Bearer {{refresh_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Requires X-Refresh-Token: Bearer <latest refresh token>. Expected 204, empty response. Invalidates the session and clears Postman environment tokens."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "if(pm.response.code === 204){",
+                  "  pm.environment.unset(\"access_token\");",
+                  "  pm.environment.unset(\"refresh_token\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Session management (run after Login, before Logout)",
+      "description": "Use a disposable user. Revoke current session or logout-all last; both invalidate its JWT.",
+      "item": [
+        {
+          "name": "07 • List Active Sessions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "sessions"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const d=pm.response.json();",
+                  "pm.test('No stored token hashes disclosed', () => pm.expect(JSON.stringify(d)).not.to.include('token_hash'));",
+                  "if(d.items && d.items.length){const current=d.items.find(x=>x.current);if(current)pm.environment.set('session_id',current.id);}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "08 • Revoke Selected Session",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/sessions/{{session_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "sessions",
+                "{{session_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "09 • Logout All Devices",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/logout-all",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "logout-all"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "if(pm.response.code===204){pm.environment.unset('access_token');pm.environment.unset('refresh_token');}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    }
+  ]
+}

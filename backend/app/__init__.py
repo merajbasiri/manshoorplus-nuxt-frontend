@@ -1,0 +1,1 @@
+"""Manshoor Plus authentication backend."""

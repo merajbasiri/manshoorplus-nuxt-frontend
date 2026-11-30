@@ -1,0 +1,61 @@
+name: CMS Staging API smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/cms_*.py"
+      - "app/main.py"
+      - "alembic/versions/20261115_03_cms_content.py"
+      - ".github/workflows/staging-cms-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify public CMS and protected admin routes over HTTPS
+        env:
+          BASE_URL: https://manshoorplus-auth-staging.vercel.app
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.error, urllib.request
+          base=os.environ["BASE_URL"].rstrip("/")
+
+          def request(path):
+              req=urllib.request.Request(base+path,headers={
+                  "Accept":"application/json",
+                  "User-Agent":"ManshoorPlus-CMS-Staging-Smoke",
+              })
+              try:
+                  with urllib.request.urlopen(req,timeout=20) as res:
+                      body=res.read()
+                      return res.status,dict(res.headers),json.loads(body) if body else None
+              except urllib.error.HTTPError as exc:
+                  body=exc.read()
+                  return exc.code,dict(exc.headers),json.loads(body) if body else None
+
+          last=None
+          for _ in range(18):
+              last=request("/api/v1/content?locale=fa&page=1&page_size=5")
+              if last[0]==200:
+                  break
+              time.sleep(5)
+          assert last and last[0]==200, f"CMS public endpoint failed after deploy: {last}"
+          assert set(("items","total","page","page_size")).issubset(last[2]), last[2]
+          # Vercel may normalize CDN cache directives to "public, max-age=30".
+          # Validate the effective public policy, not a platform-stripped s-maxage.
+          cache_control=last[1].get("Cache-Control","").lower()
+          assert cache_control.startswith("public") and "max-age=30" in cache_control, cache_control
+          admin=request("/api/v1/admin/content")
+          assert admin[0] in (401,403), f"Admin CMS route must reject anonymous access: {admin[0]}"
+          detail=request("/api/v1/content/faq/this-cms-item-does-not-exist")
+          assert detail[0]==404, f"Unknown public content should be 404: {detail[0]}"
+          courses=request("/api/v1/courses")
+          assert courses[0]==200, f"Existing course API regressed: {courses[0]}"
+          print("PASS: public CMS list, cache headers, anonymous admin denial, public 404, existing courses API")
+          PY

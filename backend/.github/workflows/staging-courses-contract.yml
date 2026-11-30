@@ -1,0 +1,121 @@
+name: Staging course catalogue v2 contract
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/courses_catalog.py"
+      - "app/main.py"
+      - "fixtures/staging_demo_courses.json"
+      - ".github/workflows/staging-courses-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Verify article-style course list, filters, details and legacy compatibility
+        env:
+          BASE_URL: https://manshoorplus-auth-staging.vercel.app
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.error, urllib.parse, urllib.request
+
+          base = os.environ["BASE_URL"].rstrip("/")
+          run = os.environ["RUN_ID"]
+
+          def get(path):
+              request = urllib.request.Request(
+                  base + path,
+                  headers={"Accept": "application/json", "User-Agent": "ManshoorPlus-Course-Catalog-v2-E2E"},
+              )
+              try:
+                  with urllib.request.urlopen(request, timeout=20) as response:
+                      raw = response.read()
+                      return response.status, dict(response.headers), json.loads(raw) if raw else None
+              except urllib.error.HTTPError as exc:
+                  raw = exc.read()
+                  return exc.code, dict(exc.headers), json.loads(raw) if raw else None
+
+          for attempt in range(24):
+              try:
+                  status, headers, listing = get("/api/v2/courses?page=1&per_page=100&smoke=" + run)
+                  if status == 200 and isinstance(listing, dict) and listing.get("message") == "Courses retrieved successfully":
+                      break
+              except Exception:
+                  pass
+              if attempt == 23:
+                  raise SystemExit("Course catalogue v2 was not deployed to Staging")
+              time.sleep(5)
+
+          assert set(listing) == {"success", "message", "data", "meta", "links"}, listing.keys()
+          assert listing["success"] is True
+          assert listing["meta"]["current_page"] == 1
+          assert listing["meta"]["per_page"] == 100
+          assert listing["meta"]["total"] >= 4, listing["meta"]
+          assert "next" in listing["links"]
+          assert "public" in headers.get("Cache-Control", "").lower()
+
+          expected = {
+              "ai-prompt-engineering-demo",
+              "python-foundations-demo",
+              "scratch-creative-programming-demo",
+          }
+          by_slug = {item["slug"]: item for item in listing["data"]}
+          assert expected.issubset(by_slug), by_slug.keys()
+          for slug in expected:
+              item = by_slug[slug]
+              assert item["status"] == "active"
+              assert isinstance(item["id"], str)
+              assert "created_by" not in item and "password_hash" not in item
+              assert "image" in item and "image_url" in item
+              assert item["image"] == item["image_url"]
+              assert "category" in item
+
+          status, _, facets = get("/api/v2/courses/filters?smoke=" + run)
+          assert status == 200 and facets["success"] is True
+          assert "beginner" in {x["value"] for x in facets["data"]["levels"]}
+          assert "online" in {x["value"] for x in facets["data"]["modes"]}
+          assert "in_person" in {x["value"] for x in facets["data"]["modes"]}
+          assert "تهران" in {x["value"] for x in facets["data"]["cities"]}
+          assert isinstance(facets["data"]["categories"], list)
+          for category in facets["data"]["categories"]:
+              assert category["value"] == category["name"] == category["label"]
+              assert category["slug"]
+              status, _, matched = get("/api/v2/courses?category=" + urllib.parse.quote(category["value"]) + "&per_page=20")
+              assert status == 200
+              assert all(item["category"]["name"] == category["value"] for item in matched["data"])
+
+          status, _, online = get("/api/v2/courses?mode=online&per_page=20&smoke=" + run)
+          assert status == 200
+          assert "ai-prompt-engineering-demo" in {x["slug"] for x in online["data"]}
+
+          status, city_headers, city = get("/api/v2/courses?mode=in_person&city=" + urllib.parse.quote("تهران") + "&per_page=20&smoke=" + run)
+          assert status == 200, {"status": status, "body": city, "headers": city_headers}
+          assert "python-foundations-demo" in {x["slug"] for x in city["data"]}
+          assert "scratch-creative-programming-demo" in {x["slug"] for x in city["data"]}
+
+          for slug in expected:
+              status, _, detail = get("/api/v2/courses/" + slug + "?smoke=" + run)
+              assert status == 200 and detail["data"]["slug"] == slug
+              assert detail["data"]["description"]
+              assert isinstance(detail["data"]["syllabus"], list)
+              assert isinstance(detail["data"]["sessions"], list)
+              assert "related_courses" in detail["data"]
+
+          status, _, missing = get("/api/v2/courses/no-such-course")
+          assert status == 404 and missing["error"]["code"] == "course_not_found"
+          status, _, invalid = get("/api/v2/courses?per_page=101")
+          assert status == 422 and invalid["error"]["code"] == "validation_error"
+
+          status, _, legacy = get("/api/v1/courses")
+          assert status == 200 and "items" in legacy and "total" in legacy
+          assert "success" not in legacy
+
+          print("PASS: v2 list + envelope + pagination + filters + details + sessions + 404/422 + legacy v1 compatibility")
+          PY

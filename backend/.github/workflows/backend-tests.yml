@@ -1,0 +1,61 @@
+name: Backend tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    name: Full Python suite and coverage (SQLite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pip check
+      - run: python -m compileall -q app
+      - name: Run all unit and API contract tests with coverage
+        run: python -m pytest -q --cov=app --cov-report=term-missing --cov-fail-under=85
+        env:
+          ENVIRONMENT: test
+          DATABASE_URL: sqlite:///./ci-tests.db
+
+  postgres:
+    name: PostgreSQL JSONB and admin race regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: mp_backend_qa
+          POSTGRES_USER: qa
+          POSTGRES_PASSWORD: qa_local_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U qa -d mp_backend_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Test real PostgreSQL query behavior and concurrent admin safety
+        run: python -m pytest -q tests/test_postgres_regressions.py
+        env:
+          ENVIRONMENT: test
+          DATABASE_URL: sqlite:///./ci-tests.db
+          TEST_POSTGRES_URL: postgresql+psycopg://qa:qa_local_only@127.0.0.1:5432/mp_backend_qa

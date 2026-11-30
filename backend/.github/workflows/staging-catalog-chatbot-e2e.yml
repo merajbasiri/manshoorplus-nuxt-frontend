@@ -1,0 +1,113 @@
+name: Staging full catalog and chatbot live E2E
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/staging-catalog-chatbot-e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Check verified Staging API, categories and retrieval chatbot
+        env:
+          BASE_URL: https://manshoorplus-auth-staging.vercel.app
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.error, urllib.parse, urllib.request
+          base = os.environ["BASE_URL"].rstrip("/")
+          def call(path, body=None):
+              data = None if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8")
+              req = urllib.request.Request(base + path, data=data, headers={
+                  "Accept": "application/json",
+                  "Content-Type": "application/json",
+                  "User-Agent": "ManshoorPlus-20261123-Catalog-Chatbot-Release-QA",
+              }, method="POST" if data is not None else "GET")
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as r:
+                      payload = r.read(2_000_000)
+                      return r.status, dict(r.headers), json.loads(payload)
+              except urllib.error.HTTPError as e:
+                  payload = e.read(100_000)
+                  return e.code, dict(e.headers), json.loads(payload)
+          expected = {
+              "python-beginner", "python-advanced",
+              "data-mining-beginner", "data-mining-advanced",
+              "machine-learning-beginner", "machine-learning-advanced",
+              "neural-networks-beginner", "neural-networks-advanced",
+              "ai-agents-automation-beginner", "ai-agents-automation-advanced",
+              "html-css-beginner", "html-css-advanced",
+              "javascript-beginner", "javascript-advanced",
+              "vue-composition-api-beginner", "vue-composition-api-advanced",
+              "typescript-beginner", "typescript-advanced",
+              "nuxtjs-beginner", "nuxtjs-advanced",
+              "scratch-beginner", "scratch-advanced", "ai-fundamentals",
+          }
+          for attempt in range(18):
+              try:
+                  status, _, catalog = call("/api/v2/courses/catalog?release_qa=" + str(attempt))
+                  if status == 200 and catalog.get("meta", {}).get("total", 0) >= 27:
+                      break
+              except Exception:
+                  pass
+              time.sleep(7)
+          else:
+              raise SystemExit("New catalog endpoint not live or missing Staging seed")
+          assert catalog["success"] is True
+          assert catalog["meta"]["truncated"] is False
+          courses = {c["slug"]: c for c in catalog["data"]["courses"]}
+          assert expected.issubset(courses.keys()), sorted(expected - courses.keys())
+          assert catalog["data"]["all"] == {"value": "all", "label": "تمامی دوره‌ها"}
+          for slug in expected:
+              c = courses[slug]
+              assert c["category"] and c["category"]["name"], c
+              assert c["duration_hours"] is None and c["starting_price"] is None
+              assert c["registration_open"] is False and c["available_modes"] == []
+              assert c["image"] is None and c["image_url"] is None
+              assert c["next_start_date"] is None
+              assert "password_hash" not in str(c)
+          assert len(expected) == 23
+          cats = {c["name"] for c in catalog["data"]["categories"]}
+          assert len(cats) >= 12, cats
+          assert {"پایتون", "Nuxt.js", "Scratch", "ایجنت‌نویسی و اتوماسیون"}.issubset(cats)
+          status, _, all_courses = call("/api/v2/courses?category=all&per_page=100")
+          assert status == 200 and all_courses["meta"]["total"] >= 27
+          status, _, filter_resp = call("/api/v2/courses/filters")
+          assert status == 200 and filter_resp["data"]["all"]["value"] == "all"
+          status, _, python = call("/api/v2/courses?category=" + urllib.parse.quote("پایتون") + "&per_page=20")
+          assert status == 200 and {c["slug"] for c in python["data"]} == {"python-beginner", "python-advanced"}
+          status, headers, chat = call("/api/v1/chatbot/ask", {"question": "دوره پایتون مقدماتی دارید؟"})
+          assert status == 200 and chat["success"], chat
+          assert chat["data"]["mode"] in ("extractive", "rag_llm")
+          assert "python-beginner" in {c["slug"] for c in chat["data"]["sources"]}
+          assert "no-store" in headers.get("Cache-Control", "").lower(), headers
+          status, _, bad = call("/api/v1/chatbot/ask", {"question": " "})
+          assert status == 422, bad
+          status, _, legacy = call("/api/v1/courses")
+          assert status == 200 and "items" in legacy and "success" not in legacy
+          status, _, articles = call("/api/v1/articles?per_page=2")
+          assert status == 200 and articles["success"] is True
+          for attempt in range(20):
+              try:
+                  req = urllib.request.Request(base + "/preview/chatbot",
+                      headers={"User-Agent": "ManshoorPlus-Chatbot-Preview-QA"})
+                  with urllib.request.urlopen(req, timeout=20) as r:
+                      page = r.read(200_000).decode("utf-8")
+                      if r.status == 200 and "/api/v1/chatbot/ask" in page:
+                          assert "no-store" in r.headers.get("Cache-Control", "").lower()
+                          assert "frame-ancestors 'none'" in r.headers.get("Content-Security-Policy", "")
+                          assert "noindex" in r.headers.get("X-Robots-Tag", "").lower()
+                          break
+              except Exception:
+                  pass
+              time.sleep(6)
+          else:
+              raise SystemExit("Staging chatbot preview not ready")
+          print("PASS: 23 course titles + categories + all-courses + chatbot POST + preview UI + privacy + legacy APIs")
+          PY
