@@ -1,0 +1,107 @@
+name: Two mock blogs staging E2E
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/articles_public.py"
+      - "app/blog_preview.py"
+      - "integrations/nuxt4/app/pages/blog/**"
+      - "fixtures/staging_two_blog_posts.json"
+      - ".github/workflows/staging-blog-two-posts.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Verify canonical list/detail/articles filters and staging preview
+        env:
+          BASE_URL: https://manshoorplus-auth-staging.vercel.app
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.error, urllib.parse, urllib.request
+
+          base=os.environ["BASE_URL"].rstrip("/")
+          run=os.environ["RUN_ID"]
+          def fetch(path, json_expected=True):
+              req=urllib.request.Request(base+path,headers={
+                  "Accept":"application/json" if json_expected else "text/html",
+                  "User-Agent":"ManshoorPlus-Staging-Blog-Details-CI",
+              })
+              try:
+                  with urllib.request.urlopen(req,timeout=20) as response:
+                      raw=response.read().decode("utf-8")
+                      return response.status,dict(response.headers),json.loads(raw) if json_expected else raw
+              except urllib.error.HTTPError as err:
+                  raw=err.read().decode("utf-8")
+                  return err.code,dict(err.headers),json.loads(raw) if json_expected and raw else raw
+
+          for attempt in range(24):
+              try:
+                  preview=fetch("/preview/blog",False)
+                  if preview[0]==200 and "/api/v1/articles" in preview[2] and "demoSlugs.has" in preview[2]:
+                      break
+              except Exception:
+                  pass
+              if attempt==23: raise SystemExit("The updated staging preview is not ready")
+              time.sleep(5)
+
+          assert "noindex" in preview[1].get("X-Robots-Tag",""),preview[1]
+          assert "script-src 'nonce-" in preview[1].get("Content-Security-Policy","")
+          assert "innerHTML" not in preview[2]
+          assert "/api/v1/content" not in preview[2]
+
+          listed=fetch("/api/v1/articles?page=1&per_page=20&locale=fa&smoke="+run)
+          assert listed[0]==200 and listed[2]["success"] is True, listed
+          assert set(listed[2])=={"success","message","data","meta","links"}
+          expected={"ai-beginners-guide-demo","python-for-beginners-demo"}
+          actual={row["slug"] for row in listed[2]["data"] if row["slug"] in expected}
+          assert actual==expected,actual
+          assert listed[2]["meta"]["total"]>=2
+          assert all("created_by" not in row and row["status"]=="published" for row in listed[2]["data"])
+
+          pagination=fetch("/api/v1/articles?page=1&per_page=1&smoke="+run)
+          assert pagination[0]==200 and pagination[2]["meta"]["has_next"] is True
+          assert pagination[2]["links"]["next"]
+
+          featured=fetch("/api/v1/articles?featured=true&smoke="+run)
+          assert featured[0]==200 and any(row["slug"]=="ai-beginners-guide-demo" for row in featured[2]["data"])
+          search=fetch("/api/v1/articles?search=python-for-beginners-demo&smoke="+run)
+          assert search[0]==200 and any(row["slug"]=="python-for-beginners-demo" for row in search[2]["data"])
+
+          for slug in sorted(expected):
+              response=fetch("/api/v1/articles/"+slug+"?locale=fa&smoke="+run)
+              assert response[0]==200,response
+              item=response[2]["data"]
+              assert item["slug"]==slug
+              assert item["body"] and item["seo_title"]
+              assert "related_articles" in item
+              assert all(r["slug"]!=slug and r["status"]=="published" for r in item["related_articles"])
+          related=fetch("/api/v1/articles/ai-beginners-guide-demo?locale=fa&smoke="+run)
+          assert any(row["slug"]=="python-for-beginners-demo" for row in related[2]["data"]["related_articles"])
+
+          facets=fetch("/api/v1/articles/filters?locale=fa&smoke="+run)
+          assert facets[0]==200
+          assert any(i["name"]=="هوش مصنوعی" for i in facets[2]["data"]["categories"])
+          assert any(i["name"]=="پایتون" for i in facets[2]["data"]["tags"])
+          tag=urllib.parse.quote("پایتون")
+          filtered=fetch("/api/v1/articles?tag="+tag+"&smoke="+run)
+          assert filtered[0]==200 and any(row["slug"]=="python-for-beginners-demo" for row in filtered[2]["data"])
+          empty=fetch("/api/v1/articles?tag="+urllib.parse.quote("ناموجود")+"&smoke="+run)
+          assert empty[0]==200 and empty[2]["meta"]["total"]==0
+
+          assert fetch("/api/v1/articles/absent-blog-post")[0]==404
+          assert fetch("/api/v1/articles?sort=invalid")[0]==422
+          assert fetch("/api/v1/admin/content")[0] in (401,403)
+          assert fetch("/api/v1/courses")[0]==200
+          # Legacy content APIs are intentionally retained for non-blog CMS consumers.
+          legacy=fetch("/api/v1/content?content_type=article")
+          assert legacy[0]==200 and "items" in legacy[2]
+          print("PASS: canonical articles, details, related, preview, filters, pagination, ACL, courses and legacy CMS")
+          PY

@@ -1,0 +1,127 @@
+{
+  "note": "Staging-only demonstration records. These are sample course and session records, not real published offers or confirmed schedules.",
+  "courses": [
+    {
+      "id": "00000000-0000-4000-8000-000000000222",
+      "slug": "ai-prompt-engineering-demo",
+      "title": "مهندسی پرامپت (نمونه آزمایشی)",
+      "summary": "آشنایی عملی با طراحی، ارزیابی و بهبود پرامپت برای ابزارهای هوش مصنوعی.",
+      "description": "این دوره آزمایشی برای بررسی نمایش فهرست و جزئیات دوره‌ها در وب‌سایت منشور پلاس ثبت شده است.",
+      "level": "beginner",
+      "duration_hours": 16,
+      "syllabus": [
+        "مبانی هوش مصنوعی مولد",
+        "ساختار و اجزای پرامپت",
+        "تکنیک‌های بهبود خروجی",
+        "ارزیابی و اصلاح پرامپت"
+      ],
+      "prerequisites": [],
+      "instructors": [
+        "مدرس آزمایشی منشور پلاس"
+      ],
+      "is_active": true,
+      "created_at": "2026-11-18T06:00:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000223",
+      "slug": "python-foundations-demo",
+      "title": "مبانی برنامه‌نویسی Python (نمونه آزمایشی)",
+      "summary": "شروع برنامه‌نویسی با Python از مفاهیم پایه تا حل مسئله و تمرین‌های عملی.",
+      "description": "این دوره آزمایشی برای بررسی نمایش جزئیات، سرفصل‌ها و چند نوبت برگزاری در API دوره‌ها ثبت شده است.",
+      "level": "beginner",
+      "duration_hours": 24,
+      "syllabus": [
+        "مبانی برنامه‌نویسی و الگوریتم",
+        "متغیرها و انواع داده",
+        "شرط و حلقه",
+        "توابع و ساختار داده",
+        "حل مسئله و پروژه کوچک"
+      ],
+      "prerequisites": [],
+      "instructors": [
+        "مدرس آزمایشی Python"
+      ],
+      "is_active": true,
+      "created_at": "2026-11-18T06:01:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000224",
+      "slug": "scratch-creative-programming-demo",
+      "title": "برنامه‌نویسی خلاق با Scratch (نمونه آزمایشی)",
+      "summary": "آشنایی کودکان با منطق برنامه‌نویسی از طریق ساخت بازی و انیمیشن.",
+      "description": "این دوره آزمایشی برای بررسی فیلتر دوره حضوری و نمایش شهر و ظرفیت در API ثبت شده است.",
+      "level": "beginner",
+      "duration_hours": 16,
+      "syllabus": [
+        "آشنایی با محیط Scratch",
+        "حرکت و رویدادها",
+        "شرط‌ها و تکرار",
+        "ساخت بازی ساده"
+      ],
+      "prerequisites": [],
+      "instructors": [
+        "مدرس آزمایشی Scratch"
+      ],
+      "is_active": true,
+      "created_at": "2026-11-18T06:02:00Z"
+    }
+  ],
+  "sessions": [
+    {
+      "id": "00000000-0000-4000-8000-000000000322",
+      "course_id": "00000000-0000-4000-8000-000000000222",
+      "mode": "online",
+      "city": null,
+      "venue": null,
+      "start_date": "2027-01-10",
+      "schedule": "شنبه‌ها، ساعت ۱۷:۰۰",
+      "price": 4800000,
+      "capacity": 12,
+      "remaining_capacity": 12,
+      "registration_open": true,
+      "is_active": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000323",
+      "course_id": "00000000-0000-4000-8000-000000000223",
+      "mode": "online",
+      "city": null,
+      "venue": null,
+      "start_date": "2027-01-15",
+      "schedule": "پنجشنبه‌ها، ساعت ۱۶:۰۰",
+      "price": 5900000,
+      "capacity": 10,
+      "remaining_capacity": 10,
+      "registration_open": true,
+      "is_active": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000324",
+      "course_id": "00000000-0000-4000-8000-000000000223",
+      "mode": "in_person",
+      "city": "تهران",
+      "venue": "منشور پلاس - تهران (نمونه آزمایشی)",
+      "start_date": "2027-01-17",
+      "schedule": "شنبه‌ها، ساعت ۱۷:۰۰",
+      "price": 6900000,
+      "capacity": 8,
+      "remaining_capacity": 8,
+      "registration_open": true,
+      "is_active": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000325",
+      "course_id": "00000000-0000-4000-8000-000000000224",
+      "mode": "in_person",
+      "city": "تهران",
+      "venue": "منشور پلاس - تهران (نمونه آزمایشی)",
+      "start_date": "2027-01-22",
+      "schedule": "پنجشنبه‌ها، ساعت ۱۶:۰۰",
+      "price": 3800000,
+      "capacity": 8,
+      "remaining_capacity": 8,
+      "registration_open": true,
+      "is_active": true
+    }
+  ]
+}

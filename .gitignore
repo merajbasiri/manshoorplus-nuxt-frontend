@@ -1,40 +1,25 @@
-# Nuxt dev/build outputs
-.output
-.data
-.nuxt
-.nitro
-.cache
-dist
-
-# Node dependencies
-node_modules
-
-# Logs
-logs
-*.log
-
-# Misc
-.DS_Store
-.fleet
-.idea
-
-# Local env files
+# Local secrets and build outputs
 .env
 .env.*
 !.env.example
-
-# AI agent skills (nuxt-skills)
-.agents/
-agent/
-.claude/
-skills-lock.json
-
-# FastAPI local environment and auth database
-backend/.venv/
-backend/__pycache__/
-backend/**/__pycache__/
-backend/.pytest_cache/
-backend/*.db
-backend/*.db-*
-backend/*.sqlite*
-backend/.env
+*.pem
+*.key
+node_modules/
+.nuxt/
+.nitro/
+.output/
+.vercel/
+.cache/
+dist/
+.venv/
+__pycache__/
+.pytest_cache/
+.coverage
+htmlcov/
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.log
+*.zip
+.DS_Store

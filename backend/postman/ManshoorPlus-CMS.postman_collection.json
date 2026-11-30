@@ -1,0 +1,471 @@
+{
+  "info": {
+    "name": "Manshoor Plus | CMS API v1",
+    "description": "Public content API and admin-only CMS CRUD. base_url points to FastAPI staging. Import without real access tokens; set access_token locally after admin login. See docs/CMS-API-FA.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://manshoorplus-auth-staging.vercel.app"
+    },
+    {
+      "key": "access_token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Public CMS (no authentication)",
+      "item": [
+        {
+          "name": "List FAQs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/content?content_type=faq&locale=fa&page=1&page_size=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "content"
+              ],
+              "query": [
+                {
+                  "key": "content_type",
+                  "value": "faq"
+                },
+                {
+                  "key": "locale",
+                  "value": "fa"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "page_size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "List Home Banners",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/content?content_type=banner&locale=fa",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "content"
+              ],
+              "query": [
+                {
+                  "key": "content_type",
+                  "value": "banner"
+                },
+                {
+                  "key": "locale",
+                  "value": "fa"
+                }
+              ]
+            }
+          },
+          "event": [],
+          "response": []
+        },
+        {
+          "name": "List Articles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/content?content_type=article&locale=fa",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "content"
+              ],
+              "query": [
+                {
+                  "key": "content_type",
+                  "value": "article"
+                },
+                {
+                  "key": "locale",
+                  "value": "fa"
+                }
+              ]
+            }
+          },
+          "event": [],
+          "response": []
+        },
+        {
+          "name": "Get About Section",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/content/about/academy?locale=fa",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "content",
+                "about",
+                "academy"
+              ],
+              "query": [
+                {
+                  "key": "locale",
+                  "value": "fa"
+                }
+              ]
+            }
+          },
+          "event": [],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin CMS (requires admin access_token)",
+      "item": [
+        {
+          "name": "List All Content",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/content?page=1&page_size=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "content"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "page_size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "event": [],
+          "response": []
+        },
+        {
+          "name": "Create Draft Banner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content_type\": \"banner\",\n  \"locale\": \"fa\",\n  \"slug\": \"home-hero-demo\",\n  \"title\": \"بنر آزمایشی صفحه اصلی\",\n  \"summary\": \"محتوای نمونه CMS\",\n  \"body\": \"این یک محتوای آزمایشی است.\",\n  \"image_url\": \"https://cdn.example.com/manshoor/banner-demo.webp\",\n  \"image_alt\": \"تصویر نمونه بنر\",\n  \"data\": {\n    \"placement\": \"home_hero\",\n    \"cta_label\": \"مشاهده دوره‌ها\",\n    \"cta_url\": \"/courses\"\n  },\n  \"sort_order\": 1,\n  \"is_featured\": true,\n  \"status\": \"draft\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/content",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "content"
+              ],
+              "query": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if(pm.response.code===201){pm.environment.set(\"cms_content_id\",pm.response.json().id);}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Get Content By ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/content/{{cms_content_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "content",
+                "{{cms_content_id}}"
+              ],
+              "query": []
+            }
+          },
+          "event": [],
+          "response": []
+        },
+        {
+          "name": "Publish Content",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"published\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/content/{{cms_content_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "content",
+                "{{cms_content_id}}"
+              ],
+              "query": []
+            }
+          },
+          "event": [],
+          "response": []
+        },
+        {
+          "name": "Read Revision History",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/content/{{cms_content_id}}/revisions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "content",
+                "{{cms_content_id}}",
+                "revisions"
+              ],
+              "query": []
+            }
+          },
+          "event": [],
+          "response": []
+        },
+        {
+          "name": "Soft Delete Content",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/content/{{cms_content_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "content",
+                "{{cms_content_id}}"
+              ],
+              "query": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Restore Content To Draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/content/{{cms_content_id}}/restore",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "content",
+                "{{cms_content_id}}",
+                "restore"
+              ],
+              "query": []
+            }
+          },
+          "event": [],
+          "response": []
+        },
+        {
+          "name": "Unpublish Content",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"draft\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/content/{{cms_content_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "content",
+                "{{cms_content_id}}"
+              ],
+              "query": []
+            }
+          },
+          "event": [],
+          "response": []
+        }
+      ]
+    }
+  ]
+}

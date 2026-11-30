@@ -1,0 +1,87 @@
+name: Staging Auth v0.4 live E2E (synthetic users)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/staging-auth-v04-e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Test existing JWT flow and new session APIs over HTTPS
+        env:
+          BASE_URL: https://manshoorplus-auth-staging.vercel.app
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import json, os, secrets, time, urllib.error, urllib.request
+          base = os.environ["BASE_URL"].rstrip("/")
+
+          def api(method, path, payload=None, headers=None):
+              body = None if payload is None else json.dumps(payload).encode("utf-8")
+              req = urllib.request.Request(base+path, data=body, method=method,
+                  headers={"Content-Type":"application/json",
+                           "User-Agent":"ManshoorPlus-Staging-E2E-v0.4",
+                           **(headers or {})})
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as response:
+                      raw=response.read()
+                      return response.status, dict(response.headers), json.loads(raw) if raw else None
+              except urllib.error.HTTPError as exc:
+                  raw=exc.read()
+                  return exc.code, dict(exc.headers), json.loads(raw) if raw else None
+
+          def expect(status, response, label):
+              assert response[0]==status, f"{label}: expected {status}, got {response[0]}"
+              return response[2]
+
+          # Wait until the Git push's Vercel deployment actually serves v0.4.
+          for attempt in range(20):
+              test=api("GET", "/auth/sessions")
+              if test[0]==401: break
+              time.sleep(5)
+          else: raise SystemExit("Staging deployment did not expose /auth/sessions")
+
+          email=f"mp-e2e-{os.environ['RUN_ID']}@example.com"
+          password=secrets.token_urlsafe(32)
+          register=api("POST","/auth/register",
+              {"full_name":"Synthetic Test User","email":email,"password":password})
+          first=expect(201,register,"register")
+          assert "no-store" in register[1].get("Cache-Control","")
+          login=api("POST","/auth/login",{"email":email,"password":password})
+          second=expect(200,login,"login")
+          assert "no-store" in login[1].get("Cache-Control","")
+          h1={"Authorization":"Bearer "+first["access_token"]}
+          h2={"Authorization":"Bearer "+second["access_token"]}
+
+          sessions=api("GET","/auth/sessions",headers=h2)
+          active=expect(200,sessions,"sessions")["items"]
+          assert len(active)==2 and sum(s["current"] for s in active)==1
+          assert all("token_hash" not in s for s in active)
+          assert "no-store" in sessions[1].get("Cache-Control","")
+          other=next(s["id"] for s in active if not s["current"])
+          expect(204,api("DELETE","/auth/sessions/"+other,headers=h2),"revoke")
+          expect(401,api("GET","/auth/me",headers=h1),"revoked access")
+          expect(401,api("POST","/auth/refresh",headers={
+              "X-Refresh-Token":"Bearer "+first["refresh_token"]}),"revoked refresh")
+          expect(200,api("GET","/auth/me",headers=h2),"still-active access")
+          rotated=expect(200,api("POST","/auth/refresh",headers={
+              "X-Refresh-Token":"Bearer "+second["refresh_token"]}),"rotate")
+          expect(401,api("POST","/auth/refresh",headers={
+              "X-Refresh-Token":"Bearer "+second["refresh_token"]}),"old refresh replay")
+          h3={"Authorization":"Bearer "+rotated["access_token"]}
+          expect(200,api("GET","/auth/me",headers=h3),"new access")
+          expect(204,api("POST","/auth/logout-all",headers=h3),"logout all")
+          expect(401,api("GET","/auth/me",headers=h3),"logout invalidates access")
+          expect(401,api("POST","/auth/refresh",headers={
+              "X-Refresh-Token":"Bearer "+rotated["refresh_token"]}),"logout invalidates refresh")
+          expect(200,api("GET","/api/v1/courses"),"existing courses")
+          print("PASS: register, login, no-store, session list, revoke, rotate, replay, logout-all, courses")
+          PY

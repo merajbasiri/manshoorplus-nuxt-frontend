@@ -1,0 +1,61 @@
+name: Nuxt Nitro bridge typecheck
+
+on:
+  pull_request:
+    paths:
+      - "integrations/nuxt4/**"
+      - ".github/workflows/nuxt-bridge-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build isolated Nuxt 4 typechecking fixture
+        run: |
+          mkdir -p /tmp/mp-nuxt-bridge
+          cp -R integrations/nuxt4/server /tmp/mp-nuxt-bridge/
+          cp -R integrations/nuxt4/app /tmp/mp-nuxt-bridge/
+          cat > /tmp/mp-nuxt-bridge/package.json <<'JSON'
+          {
+            "name": "mp-bff-typecheck-fixture",
+            "private": true,
+            "type": "module",
+            "scripts": {
+              "typecheck": "nuxt typecheck"
+            },
+            "dependencies": { "nuxt": "^4.6.0" },
+            "devDependencies": {
+              "typescript": "^5.9.0",
+              "vue-tsc": "^3.1.0"
+            }
+          }
+          JSON
+          cat > /tmp/mp-nuxt-bridge/nuxt.config.ts <<'TS'
+          export default defineNuxtConfig({
+            runtimeConfig: {
+              manshoorBackendOrigin: '',
+              manshoorRefreshCookieSeconds: 604800,
+            }
+          })
+          TS
+          cat > /tmp/mp-nuxt-bridge/tsconfig.json <<'JSON'
+          { "extends": "./.nuxt/tsconfig.json" }
+          JSON
+      - name: Install isolated fixture dependencies
+        working-directory: /tmp/mp-nuxt-bridge
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Generate Nuxt types
+        working-directory: /tmp/mp-nuxt-bridge
+        run: npx nuxt prepare
+      - name: Typecheck Nitro and composable
+        working-directory: /tmp/mp-nuxt-bridge
+        run: npm run typecheck
