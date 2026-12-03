@@ -21,7 +21,10 @@ jobs:
       - name: Resolve compatible security updates without running package scripts
         run: |
           cp package-lock.json /tmp/mp-before.json
-          npm audit fix --package-lock-only --ignore-scripts --no-fund || true
+          npm view @mapbox/node-pre-gyp@latest version dependencies --json
+          npm view @vercel/nft@latest version dependencies --json
+          npm view tar@latest version engines --json
+          npm update cross-spawn @mapbox/node-pre-gyp @vercel/nft tar --package-lock-only --ignore-scripts --no-fund
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           const a = JSON.parse(fs.readFileSync('/tmp/mp-before.json','utf8'));
