@@ -1,8 +1,8 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   runtimeConfig: {
-    // Server-only FastAPI address (never exposed in the browser bundle).
-    authApiBase: "https://manshoorplus-auth-staging.vercel.app",
+    // Vercel Services injects NUXT_AUTH_API_BASE at runtime. Standalone deployments must set it explicitly.
+    authApiBase: "",
     // Secure cookies automatically in deployed HTTPS production.
     // Set NUXT_AUTH_COOKIE_SECURE=true behind HTTPS; false in local HTTP development.
     authCookieSecure: process.env.NODE_ENV === 'production',

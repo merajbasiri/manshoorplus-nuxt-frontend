@@ -43,7 +43,11 @@ NUXT_AUTH_COOKIE_SECURE=false
 
 Never use a production DATABASE_URL for local migration or testing.
 
-## Vercel — one repository, separate projects
+## Vercel — one repository, one Services project (staging)
+
+See [Vercel Services staging guide](docs/VERCEL-SERVICES.md). Use repository root `./`, Services preset, and an isolated staging database. The internal binding supplies `NUXT_AUTH_API_BASE`; never configure that variable manually in Services mode. The alternative below remains available if Services beta is unsuitable.
+
+## Fallback: separate Vercel projects
 
 Both projects may use this Git repository but must have separate Root Directory settings and deployment environments.
 
