@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
   }
   const base = String(useRuntimeConfig(event).authApiBase).replace(/\/+$/, '')
   let target: URL
-  try { target = new URL(base); if (target.protocol !== 'https:' && !(target.protocol === 'http:' && ['localhost','127.0.0.1'].includes(target.hostname))) throw new Error() } catch { throw createError({ statusCode: 500, statusMessage: 'Invalid backend configuration' }) }
+  try { target = new URL(base); if (target.protocol !== 'https:' && !(target.protocol === 'http:' && (['localhost','127.0.0.1'].includes(target.hostname) || target.origin === 'http://backend:8000'))) throw new Error() } catch { throw createError({ statusCode: 500, statusMessage: 'Invalid backend configuration' }) }
   let response: Response
   try {
     response = await fetch(base + path, { method, headers: body ? { Accept: 'application/json', 'Content-Type': 'application/json' } : { Accept: 'application/json' }, body, redirect: 'error', signal: AbortSignal.timeout(12000) })
