@@ -24,7 +24,9 @@ jobs:
           npm view @mapbox/node-pre-gyp@latest version dependencies --json
           npm view @vercel/nft@latest version dependencies --json
           npm view tar@latest version engines --json
-          npm update cross-spawn @mapbox/node-pre-gyp @vercel/nft tar --package-lock-only --ignore-scripts --no-fund
+          npm pkg set 'overrides.@mapbox/node-pre-gyp.tar=8.1.0'
+          npm update cross-spawn @mapbox/node-pre-gyp tar --package-lock-only --ignore-scripts --no-fund
+          node -e "console.log('MP_PACKAGE '+JSON.stringify(require('./package.json')))"
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           const a = JSON.parse(fs.readFileSync('/tmp/mp-before.json','utf8'));
