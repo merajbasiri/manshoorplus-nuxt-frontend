@@ -29,5 +29,10 @@
     "@types/three": "^0.186.0",
     "typescript": "^5.9.3",
     "vue-tsc": "^3.3.12"
+  },
+  "overrides": {
+    "@mapbox/node-pre-gyp": {
+      "tar": "8.1.0"
+    }
   }
 }
