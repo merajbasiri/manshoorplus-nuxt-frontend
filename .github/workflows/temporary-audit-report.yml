@@ -1,0 +1,40 @@
+name: Refresh lockfile report (read only)
+on:
+  push:
+    branches: [chore/services-audit-refresh]
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Resolve compatible security updates without running package scripts
+        run: |
+          cp package-lock.json /tmp/mp-before.json
+          npm audit fix --package-lock-only --ignore-scripts --no-fund || true
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const a = JSON.parse(fs.readFileSync('/tmp/mp-before.json','utf8'));
+          const b = JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          let changes=0;
+          for(const k of new Set([...Object.keys(a.packages),...Object.keys(b.packages)])) {
+            if(JSON.stringify(a.packages[k]) !== JSON.stringify(b.packages[k])) {
+              console.log('MP_LOCK_DELTA '+JSON.stringify([k,b.packages[k]??null]));
+              changes++;
+            }
+          }
+          const {packages,...meta}=b;
+          console.log('MP_LOCK_META '+JSON.stringify(meta));
+          console.log('MP_LOCK_COUNT '+changes);
+          JS
+      - run: npm audit --omit=dev --audit-level=high
