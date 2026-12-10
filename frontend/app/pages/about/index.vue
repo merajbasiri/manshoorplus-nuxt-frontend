@@ -1,7 +1,5 @@
 <script lang="ts" setup>
-useHead({
-  title: "درباره ما",
-});
+usePublicSeo(() => ({ path: '/about', title: 'درباره ما', description: 'با آکادمی منشور پلاس، تیم، رویکرد آموزشی و امکانات یادگیری هوش مصنوعی و برنامه‌نویسی آشنا شوید.' }))
 </script>
 <template>
   <AboutusHero />

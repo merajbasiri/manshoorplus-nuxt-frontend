@@ -2,7 +2,7 @@
 import type { ArticleItem, FiltersResponse, ListResponse } from '~/composables/useCatalog'
 import { catalogImage } from '~/composables/useCatalog'
 import UIBlogCard from '~/components/ui/UIBlogCard.vue'
-useHead({ title: 'وبلاگ' })
+usePublicSeo(() => ({ path: '/blog', title: 'وبلاگ آموزش هوش مصنوعی و برنامه‌نویسی', description: 'وبلاگ منشور پلاس برای مطالعه مطالب آموزشی هوش مصنوعی، برنامه‌نویسی و مسیرهای یادگیری فناوری.' }))
 const category = ref('all'); const search = ref(''); const page = ref(1)
 watch([category, search], () => { page.value = 1 })
 const query = computed(() => ({ category: category.value, search: search.value.trim(), page: page.value, per_page: 12 }))

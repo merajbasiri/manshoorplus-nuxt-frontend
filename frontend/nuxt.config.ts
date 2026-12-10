@@ -39,8 +39,8 @@ export default defineNuxtConfig({
         dir: "rtl",
         lang: "fa",
       },
-      title: "منشور دانش",
-      titleTemplate: "%s | منشور دانش",
+      title: "منشور پلاس",
+      titleTemplate: "%s | منشور پلاس",
       meta: [
         { charset: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
