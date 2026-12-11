@@ -1,0 +1,5 @@
+# Verified live VPS configuration snapshot
+
+Captured 2026-12-11 from the operator's redacted inventory. All 14 files reconstructed byte-for-byte and verified against their recorded SHA-256. Paths mirror the VPS filesystem. Passwords and JWT secrets are environment references only; .env, private keys, cert material and database dumps are excluded.
+
+This is a reference snapshot, not an installer. Do not copy these files automatically, especially Compose and sshd. Preserve the active database manshoorplus_final_20261205 and the existing volume. POSTGRES_DB and the pg_isready database in the existing Compose file still use the original initialization DB name; the actual backend DB and backup script use the migrated DB name. Do not reconcile them implicitly. The snapshot records the deployed state, not an assertion that all settings are optimal. Host file modes and ownership were not in the inventory; inventory modes are proposed only. Backups remain local; offsite backup and retention are separate work.

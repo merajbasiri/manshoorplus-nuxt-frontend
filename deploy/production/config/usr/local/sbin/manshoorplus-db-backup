@@ -1,0 +1,50 @@
+#!/bin/bash
+
+set -euo pipefail
+umask 077
+
+cd /opt/manshoorplus
+
+DB="manshoorplus_final_20261205"
+ROOT="/root/manshoorplus-backups/daily"
+
+install -d -m 700 "$ROOT"
+
+ACTIVE_DB=$(docker compose exec -T backend python -c \
+"from app.db import engine; from sqlalchemy import text; c=engine.connect(); print(c.execute(text('SELECT current_database()')).scalar()); c.close()")
+
+if [ "$ACTIVE_DB" != "$DB" ]; then
+    echo "ERROR: Unexpected active database"
+    exit 1
+fi
+
+TMP=$(mktemp -d "$ROOT/.partial-XXXXXXXX")
+STAMP=$(date -u +%Y%m%d-%H%M%S)
+DEST="$ROOT/backup-$STAMP-${TMP##*-}"
+
+docker compose exec -T db pg_dump \
+    -U postgres \
+    -d "$DB" \
+    --format=custom \
+    --no-owner \
+    --no-acl \
+    > "$TMP/database.dump"
+
+test -s "$TMP/database.dump"
+
+chmod 600 "$TMP/database.dump"
+
+docker compose exec -T db pg_restore \
+    --file=/dev/null < "$TMP/database.dump"
+
+(
+    cd "$TMP"
+    sha256sum database.dump > SHA256SUMS
+    sha256sum -c SHA256SUMS
+)
+
+mv -T "$TMP" "$DEST"
+
+echo "BACKUP SUCCESSFUL"
+echo "Backup location: $DEST"
+

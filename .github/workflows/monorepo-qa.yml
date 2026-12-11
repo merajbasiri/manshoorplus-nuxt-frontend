@@ -11,6 +11,18 @@ jobs:
         with:
           persist-credentials: false
       - run: bash -n deploy/production/deploy-frontend.sh
+      - name: Verify exact production reference snapshot
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          root=pathlib.Path('.')
+          inventory=json.loads((root/'deploy/production/config/inventory.json').read_text())
+          assert len(inventory['files'])==14
+          for item in inventory['files']:
+              p=root/item['path']
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==item['sha256'], item['path']
+          print('14 production configuration hashes matched')
+          PY
       - run: python3 -m unittest discover -s deploy/production/tests -v
       - run: python3 -m py_compile deploy/production/verify-live.py deploy/production/verify-release.py
   frontend:

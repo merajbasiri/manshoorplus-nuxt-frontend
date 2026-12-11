@@ -1,0 +1,11 @@
+#!/bin/bash
+
+set -euo pipefail
+
+cd /opt/manshoorplus
+
+docker compose exec -T nginx nginx -t
+docker compose exec -T nginx nginx -s reload
+
+echo "MANSHOORPLUS SSL RELOADED"
+

@@ -1,0 +1,11 @@
+services:
+  nginx:
+    ports:
+      - "443:443"
+    volumes:
+      - /var/www/certbot:/var/www/certbot:ro
+      - /etc/letsencrypt/live/preview.manshoorplus.com:/etc/letsencrypt/live/preview.manshoorplus.com:ro
+      - /etc/letsencrypt/archive/preview.manshoorplus.com:/etc/letsencrypt/archive/preview.manshoorplus.com:ro
+      - /etc/letsencrypt/live/manshoorplus.com:/etc/letsencrypt/live/manshoorplus.com:ro
+      - /etc/letsencrypt/archive/manshoorplus.com:/etc/letsencrypt/archive/manshoorplus.com:ro
+      - ./deploy/nginx/main-domain.conf:/etc/nginx/conf.d/manshoorplus.conf:ro
