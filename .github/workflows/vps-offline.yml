@@ -55,6 +55,53 @@ jobs:
           curl -fsS http://127.0.0.1/api/catalog/articles | python -c "import json,sys; assert json.load(sys.stdin)['success'] is True"
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1/api/auth/login)" = 403
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1/api/catalog/chat)" = 403
+      - name: Verify SEO HTML and missing detail status
+        run: |
+          set -euo pipefail
+          curl -fsS http://127.0.0.1/ -o /tmp/mp-seo-home.html
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          class Head(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.canonical = None
+                  self.description = None
+                  self.og_title = None
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if tag == "link" and a.get("rel") == "canonical":
+                      self.canonical = a.get("href")
+                  if tag == "meta" and a.get("name") == "description":
+                      self.description = a.get("content")
+                  if tag == "meta" and a.get("property") == "og:title":
+                      self.og_title = a.get("content")
+          p = Head()
+          p.feed(open('/tmp/mp-seo-home.html').read())
+          assert p.canonical == 'https://manshoorplus.com/'
+          assert p.description and p.og_title
+          PY
+          for path in courses blog; do
+            test "$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1/$path/ci-nonexistent-404-check")" = 404
+          done
+      - name: Export only the tested frontend image
+        run: |
+          set -euo pipefail
+          mkdir -p frontend-release
+          TAG="manshoorplus-frontend:seo-${GITHUB_SHA:0:12}"
+          docker tag manshoorplus-frontend:local "$TAG"
+          docker save "$TAG" | gzip -1 > frontend-release/frontend.tar.gz
+          printf '%s\n' "$TAG" > frontend-release/IMAGE.txt
+          git rev-parse HEAD > frontend-release/COMMIT.txt
+          docker image inspect --format '{{.Id}}' "$TAG" > frontend-release/IMAGE_ID.txt
+          (cd frontend-release && sha256sum frontend.tar.gz IMAGE.txt COMMIT.txt IMAGE_ID.txt > SHA256SUMS)
+      - name: Upload versioned frontend-only release
+        uses: actions/upload-artifact@v4
+        with:
+          name: manshoorplus-frontend-seo
+          path: frontend-release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
       - name: Remove disposable CI containers and secrets
         if: always()
         run: |
