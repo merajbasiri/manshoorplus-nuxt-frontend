@@ -92,7 +92,16 @@ jobs:
           docker save "$TAG" | gzip -1 > frontend-release/frontend.tar.gz
           printf '%s\n' "$TAG" > frontend-release/IMAGE.txt
           git rev-parse HEAD > frontend-release/COMMIT.txt
-          docker image inspect --format '{{.Id}}' "$TAG" > frontend-release/IMAGE_ID.txt
+          python3 - "$TAG" <<'PY' > frontend-release/IMAGE_ID.txt
+          import sys
+          sys.path.insert(0, "deploy/production")
+          import importlib.util
+          from pathlib import Path
+          spec = importlib.util.spec_from_file_location("release", "deploy/production/verify-release.py")
+          release = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(release)
+          print(release.config_digest(Path("frontend-release/frontend.tar.gz"), sys.argv[1]))
+          PY
           (cd frontend-release && sha256sum frontend.tar.gz IMAGE.txt COMMIT.txt IMAGE_ID.txt > SHA256SUMS)
       - name: Upload versioned frontend-only release
         uses: actions/upload-artifact@v4

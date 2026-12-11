@@ -3,6 +3,16 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
+  deployment-tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash -n deploy/production/deploy-frontend.sh
+      - run: python3 -m unittest discover -s deploy/production/tests -v
+      - run: python3 -m py_compile deploy/production/verify-live.py deploy/production/verify-release.py
   frontend:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
