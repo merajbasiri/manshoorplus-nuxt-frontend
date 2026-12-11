@@ -1,0 +1,36 @@
+name: VPS container smoke test
+on:
+  push:
+    paths: ['compose.yaml', 'deploy/**', 'frontend/**', 'backend/**', '.github/workflows/vps-smoke.yml']
+  pull_request:
+    paths: ['compose.yaml', 'deploy/**', 'frontend/**', 'backend/**', '.github/workflows/vps-smoke.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and migrate disposable PostgreSQL
+        run: |
+          sh deploy/init-env.sh
+          docker compose config --quiet
+          docker compose build backend frontend
+          docker compose up -d --wait db
+          docker compose run --rm backend alembic upgrade head
+          docker compose up -d --wait --wait-timeout 180
+      - name: Verify HTTP gateway and catalog
+        run: |
+          curl -fsS http://127.0.0.1/ -o /tmp/mp-home.html
+          curl -fsS http://127.0.0.1/api/catalog/courses | python -c "import json,sys; assert json.load(sys.stdin)['success'] is True"
+          curl -fsS http://127.0.0.1/api/catalog/articles | python -c "import json,sys; assert json.load(sys.stdin)['success'] is True"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1/api/auth/login)" = 403
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1/api/catalog/chat)" = 403
+          docker compose exec -T db psql -U postgres -d manshoorplus_auth -Atc "SELECT rolsuper FROM pg_roles WHERE rolname='manshoorplus_auth_app'" | grep -qx f
+      - name: Dispose test containers and volumes
+        if: always()
+        run: docker compose down -v

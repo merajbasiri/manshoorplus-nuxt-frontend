@@ -1,0 +1,127 @@
+name: VPS offline release bundle
+on:
+  push:
+    branches: [feat/parspack-vps]
+    paths: ['.github/workflows/vps-offline.yml', 'compose.yaml', 'deploy/**', 'frontend/**', 'backend/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build on trusted GitHub runner
+        run: |
+          set -euo pipefail
+          sh deploy/init-env.sh
+          docker compose build backend frontend
+          docker pull --platform linux/amd64 postgres:18-bookworm
+          docker pull --platform linux/amd64 nginx:stable-alpine
+          docker tag manshoorplus-backend:latest manshoorplus-backend:local
+          docker tag manshoorplus-frontend:latest manshoorplus-frontend:local
+          for image in manshoorplus-backend:local manshoorplus-frontend:local postgres:18-bookworm nginx:stable-alpine; do
+            test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")" = linux/amd64
+          done
+      - name: Assemble offline files and image archive
+        run: |
+          set -euo pipefail
+          mkdir -p bundle/deploy/nginx bundle/deploy/postgres
+          cp deploy/compose.offline.yaml bundle/compose.yaml
+          cp deploy/init-env.sh bundle/deploy/
+          cp deploy/nginx/ip-preview.conf bundle/deploy/nginx/
+          cp deploy/postgres/init-app.sh bundle/deploy/postgres/
+          cp docs/PARSPACK-VPS.md bundle/
+          git rev-parse HEAD > bundle/COMMIT.txt
+          docker image inspect --format '{{.Id}} {{.RepoTags}}' manshoorplus-backend:local manshoorplus-frontend:local postgres:18-bookworm nginx:stable-alpine > bundle/IMAGES.txt
+          docker save manshoorplus-backend:local manshoorplus-frontend:local postgres:18-bookworm nginx:stable-alpine | gzip -1 > bundle/images.tar.gz
+          (cd bundle && sha256sum compose.yaml deploy/init-env.sh deploy/nginx/ip-preview.conf deploy/postgres/init-app.sh COMMIT.txt IMAGES.txt PARSPACK-VPS.md images.tar.gz > SHA256SUMS)
+      - name: Test bundle without building or pulling
+        working-directory: bundle
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS
+          docker load -i images.tar.gz
+          sh deploy/init-env.sh
+          docker compose config --quiet
+          docker compose up -d --no-build --pull never --wait db
+          docker compose run --rm --no-deps --pull never backend alembic upgrade head
+          docker compose up -d --no-build --pull never --wait --wait-timeout 180
+          curl -fsS http://127.0.0.1/ -o /tmp/mp-home.html
+          curl -fsS http://127.0.0.1/api/catalog/courses | python -c "import json,sys; assert json.load(sys.stdin)['success'] is True"
+          curl -fsS http://127.0.0.1/api/catalog/articles | python -c "import json,sys; assert json.load(sys.stdin)['success'] is True"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1/api/auth/login)" = 403
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1/api/catalog/chat)" = 403
+      - name: Verify SEO HTML and missing detail status
+        run: |
+          set -euo pipefail
+          curl -fsS http://127.0.0.1/ -o /tmp/mp-seo-home.html
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          class Head(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.canonical = None
+                  self.description = None
+                  self.og_title = None
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if tag == "link" and a.get("rel") == "canonical":
+                      self.canonical = a.get("href")
+                  if tag == "meta" and a.get("name") == "description":
+                      self.description = a.get("content")
+                  if tag == "meta" and a.get("property") == "og:title":
+                      self.og_title = a.get("content")
+          p = Head()
+          p.feed(open('/tmp/mp-seo-home.html').read())
+          assert p.canonical == 'https://manshoorplus.com/'
+          assert p.description and p.og_title
+          PY
+          for path in courses blog; do
+            test "$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1/$path/ci-nonexistent-404-check")" = 404
+          done
+      - name: Export only the tested frontend image
+        run: |
+          set -euo pipefail
+          mkdir -p frontend-release
+          TAG="manshoorplus-frontend:seo-${GITHUB_SHA:0:12}"
+          docker tag manshoorplus-frontend:local "$TAG"
+          docker save "$TAG" | gzip -1 > frontend-release/frontend.tar.gz
+          printf '%s\n' "$TAG" > frontend-release/IMAGE.txt
+          git rev-parse HEAD > frontend-release/COMMIT.txt
+          docker image inspect --format '{{.Id}}' "$TAG" > frontend-release/IMAGE_ID.txt
+          (cd frontend-release && sha256sum frontend.tar.gz IMAGE.txt COMMIT.txt IMAGE_ID.txt > SHA256SUMS)
+      - name: Upload versioned frontend-only release
+        uses: actions/upload-artifact@v4
+        with:
+          name: manshoorplus-frontend-seo
+          path: frontend-release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Remove disposable CI containers and secrets
+        if: always()
+        run: |
+          if [ -f bundle/.env ]; then
+            (cd bundle && docker compose down -v)
+            rm -f bundle/.env
+          fi
+          rm -f .env
+      - name: Upload private verified offline release
+        uses: actions/upload-artifact@v4
+        with:
+          name: manshoorplus-vps-amd64
+          path: |
+            bundle/compose.yaml
+            bundle/deploy
+            bundle/images.tar.gz
+            bundle/SHA256SUMS
+            bundle/COMMIT.txt
+            bundle/IMAGES.txt
+            bundle/PARSPACK-VPS.md
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3

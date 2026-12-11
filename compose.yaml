@@ -1,0 +1,75 @@
+name: manshoorplus
+services:
+  db:
+    image: postgres:18-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: manshoorplus_auth
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set a local database admin password}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?Set a local application database password}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./deploy/postgres/init-app.sh:/docker-entrypoint-initdb.d/10-init-app.sh:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d manshoorplus_auth"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=60", "-c", "work_mem=4MB"]
+    mem_limit: 1100m
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql+psycopg://manshoorplus_auth_app:${POSTGRES_APP_PASSWORD:?Required}@db:5432/manshoorplus_auth
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set a persistent JWT secret}
+      JWT_ISSUER: manshoorplus-auth
+      JWT_AUDIENCE: manshoorplus-nuxt
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [app, data]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    mem_limit: 650m
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      NUXT_AUTH_API_BASE: http://backend:8000
+      NUXT_AUTH_COOKIE_SECURE: "true"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [edge, app]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/catalog/courses').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+    mem_limit: 850m
+  nginx:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    ports:
+      - "${HTTP_BIND:-127.0.0.1}:80:80"
+    volumes:
+      - ./deploy/nginx/ip-preview.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [edge]
+    depends_on:
+      frontend:
+        condition: service_healthy
+    mem_limit: 128m
+networks:
+  edge:
+  app:
+  data:
+    internal: true
+volumes:
+  pgdata:
