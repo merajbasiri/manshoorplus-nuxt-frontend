@@ -1,0 +1,20 @@
+name: VPS SSH connectivity (no credentials)
+on:
+  push:
+    branches: [ops/production-cicd]
+    paths: ['.github/workflows/vps-connectivity.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Check SSH reachability and independently recorded host fingerprint
+        run: |
+          set -euo pipefail
+          ssh-keyscan -T 10 -t ed25519 45.11.186.195 > "$RUNNER_TEMP/mp-known-hosts"
+          test -s "$RUNNER_TEMP/mp-known-hosts"
+          actual="$(ssh-keygen -lf "$RUNNER_TEMP/mp-known-hosts" | awk '{print $2}' | sort -u)"
+          test "$actual" = 'SHA256:GLqO6OrK7rQiC2fsuHo2ohAGXmFIdgv7iy1+9Jf9n3o'
+          echo 'VPS SSH HOST VERIFIED (no authentication attempted)'

@@ -1,7 +1,7 @@
 name: VPS offline release bundle
 on:
   push:
-    branches: [feat/parspack-vps]
+    branches: [feat/parspack-vps, main]
     paths: ['.github/workflows/vps-offline.yml', 'compose.yaml', 'deploy/**', 'frontend/**', 'backend/**']
   workflow_dispatch:
 permissions:

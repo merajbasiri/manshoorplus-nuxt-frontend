@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: bash -n deploy/production/deploy-frontend.sh
+      - run: bash -n deploy/production/deploy-frontend.sh && bash -n deploy/production/ci-forced-command.sh
       - name: Verify exact production reference snapshot
         run: |
           python3 - <<'PY'
@@ -24,7 +24,7 @@ jobs:
           print('14 production configuration hashes matched')
           PY
       - run: python3 -m unittest discover -s deploy/production/tests -v
-      - run: python3 -m py_compile deploy/production/verify-live.py deploy/production/verify-release.py
+      - run: python3 -m py_compile deploy/production/verify-live.py deploy/production/verify-release.py deploy/production/ci-receive.py
   frontend:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

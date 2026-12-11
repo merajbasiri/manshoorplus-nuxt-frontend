@@ -1,0 +1,80 @@
+name: Production frontend promotion
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [probe, deploy]
+        default: probe
+        required: true
+      run_id:
+        description: Successful VPS offline release workflow run ID (deploy only)
+        type: string
+        required: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: manshoorplus-production-frontend
+  cancel-in-progress: false
+jobs:
+  promote:
+    if: github.ref == 'refs/heads/main' && github.repository == 'merajbasiri/manshoorplus-nuxt-frontend'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify trusted release and frontend-only scope
+        if: inputs.mode == 'deploy'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          # The deployed backend is from b529dd5. Reject changes to its source.
+          test "$(git rev-parse HEAD:backend)" = "$(git rev-parse b529dd5cc26500f2541ec92e0dd0927f883f015b:backend)"
+          WORKFLOW_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/vps-offline.yml" --jq .id)"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > "$RUNNER_TEMP/source-run.json"
+          python3 - "$RUNNER_TEMP/source-run.json" "$WORKFLOW_ID" <<'PY'
+          import json, os, sys
+          d=json.load(open(sys.argv[1]))
+          assert d['workflow_id']==int(sys.argv[2])
+          assert d['event']=='push' and d['head_branch']=='main'
+          assert d['head_sha']==os.environ['GITHUB_SHA']
+          assert d['head_repository']['full_name']==os.environ['GITHUB_REPOSITORY']
+          assert d['status']=='completed' and d['conclusion']=='success'
+          PY
+          for workflow in monorepo-qa.yml vps-smoke.yml; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$GITHUB_SHA&branch=main&event=push" \
+              --jq '.workflow_runs | map(select(.status=="completed" and .conclusion=="success")) | length' | grep -Ex '[1-9][0-9]*'
+          done
+          mkdir -p "$RUNNER_TEMP/mp-release"
+          gh run download "$RUN_ID" -n manshoorplus-frontend-seo -D "$RUNNER_TEMP/mp-release"
+          python3 deploy/production/verify-release.py "$RUNNER_TEMP/mp-release" "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP/mp-release" && zip -0 "$RUNNER_TEMP/mp-release.zip" frontend.tar.gz IMAGE.txt IMAGE_ID.txt COMMIT.txt SHA256SUMS)
+      - name: Verify pinned SSH host and invoke restricted entrypoint
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$DEPLOY_SSH_KEY"
+          KEY="$RUNNER_TEMP/mp-deploy-key"
+          HOSTS="$RUNNER_TEMP/mp-known-hosts"
+          trap 'rm -f "$KEY" "$HOSTS"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$KEY"
+          unset DEPLOY_SSH_KEY
+          ssh-keyscan -T 10 -t ed25519 45.11.186.195 > "$HOSTS"
+          actual="$(ssh-keygen -lf "$HOSTS" | awk '{print $2}' | sort -u)"
+          test "$actual" = 'SHA256:GLqO6OrK7rQiC2fsuHo2ohAGXmFIdgv7iy1+9Jf9n3o'
+          opts=(-T -i "$KEY" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOSTS" -o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=3)
+          ssh "${opts[@]}" mpdeploy@45.11.186.195 probe
+          if [[ "$MODE" == deploy ]]; then
+            ssh "${opts[@]}" mpdeploy@45.11.186.195 deploy < "$RUNNER_TEMP/mp-release.zip"
+          fi
