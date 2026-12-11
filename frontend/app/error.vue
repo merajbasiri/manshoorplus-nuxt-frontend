@@ -177,6 +177,7 @@ const isDev = import.meta.dev
 
 useHead({
   title: () => `${statusCode.value} — ${content.value.title}`,
+  meta: [{ name: 'robots', content: 'noindex, nofollow' }],
 })
 
 function goHome() {

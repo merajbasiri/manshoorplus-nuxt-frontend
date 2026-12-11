@@ -1,12 +1,27 @@
 <script setup lang="ts">
 import type { CourseItem, DetailResponse } from '~/composables/useCatalog'
 import { catalogImage } from '~/composables/useCatalog'
+import { validDetailSlug, detailErrorStatus, descriptionText } from '~~/shared/seo.mjs'
+definePageMeta({ key: route => route.path })
 const route = useRoute()
+if (!validDetailSlug(route.params.slug)) throw createError({ statusCode: 404, statusMessage: 'Course not found', fatal: true })
 const slug = computed(() => encodeURIComponent(String(route.params.slug)))
 const { data, status, error, refresh } = await useFetch<DetailResponse<CourseItem>>(() => '/api/catalog/courses/' + slug.value)
 const course = computed(() => data.value?.data)
-useHead({ title: computed(() => course.value?.title || 'جزئیات دوره') })
+if (error.value || !course.value) {
+  const statusCode = detailErrorStatus(error.value?.statusCode)
+  throw createError({ statusCode, statusMessage: statusCode === 404 ? 'Course not found' : 'Catalog temporarily unavailable', fatal: true })
+}
 const image = computed(() => catalogImage(course.value?.image_url || course.value?.image))
+usePublicSeo(() => ({
+  path: '/courses/' + String(route.params.slug),
+  title: course.value?.title || 'جزئیات دوره',
+  description: descriptionText(course.value?.excerpt, course.value?.description, 'اطلاعات دوره ' + (course.value?.title || 'آموزشی') + ' در منشور پلاس؛ سطح دوره و راه ارتباط برای دریافت اطلاعات تکمیلی.'),
+  image: image.value,
+  kind: 'course',
+  contentTitle: course.value?.title,
+  contentDescription: descriptionText(course.value?.description, course.value?.excerpt),
+}))
 const levelNames: Record<string,string> = { beginner: 'مقدماتی', intermediate: 'متوسط', advanced: 'پیشرفته' }
 </script>
 <template>
