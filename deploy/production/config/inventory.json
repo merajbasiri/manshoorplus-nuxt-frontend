@@ -1,0 +1,90 @@
+{
+  "captured": "2026-12-11",
+  "purpose": "Read-only reference snapshot; do not install automatically. SHA-256 matches supplied live inventory. Modes are proposed, not observed.",
+  "files": [
+    {
+      "path": "deploy/production/config/opt/manshoorplus/compose.yaml",
+      "live": "/opt/manshoorplus/compose.yaml",
+      "sha256": "bd91c984b1d3b961b7d1ded3952d35d5583c209977264cc5c7aba2f224f7d997",
+      "mode": "0644"
+    },
+    {
+      "path": "deploy/production/config/opt/manshoorplus/compose.override.yaml",
+      "live": "/opt/manshoorplus/compose.override.yaml",
+      "sha256": "d5f11bb647e396faee77756e087fbdc44eeb851c8bfc9de80fa24cf6ef64b6da",
+      "mode": "0644"
+    },
+    {
+      "path": "deploy/production/config/opt/manshoorplus/deploy/nginx/main-domain.conf",
+      "live": "/opt/manshoorplus/deploy/nginx/main-domain.conf",
+      "sha256": "23911ae605f2e56f4b6c7915a640074fe0f034fad46c60e60c51a1de1025d44d",
+      "mode": "0644"
+    },
+    {
+      "path": "deploy/production/config/opt/manshoorplus/deploy/nginx/ip-preview.conf",
+      "live": "/opt/manshoorplus/deploy/nginx/ip-preview.conf",
+      "sha256": "2f0030a4a0bcb9679e024828913618b950b92073c75c7285f61f02d4c6a16302",
+      "mode": "0644"
+    },
+    {
+      "path": "deploy/production/config/opt/manshoorplus/deploy/postgres/init-app.sh",
+      "live": "/opt/manshoorplus/deploy/postgres/init-app.sh",
+      "sha256": "64889fcc06335bd29319f0d11f098f8c01d134c047412cad8a8143df05965f0c",
+      "mode": "0755"
+    },
+    {
+      "path": "deploy/production/config/usr/local/sbin/manshoorplus-sitemap",
+      "live": "/usr/local/sbin/manshoorplus-sitemap",
+      "sha256": "994deb95a2ca049e4f332c61f20c41faf658c468fd6b7c1c8749ef9dbcfa03ce",
+      "mode": "0755"
+    },
+    {
+      "path": "deploy/production/config/usr/local/sbin/manshoorplus-db-backup",
+      "live": "/usr/local/sbin/manshoorplus-db-backup",
+      "sha256": "6ce9d140b56c278af6cca016ce4860ea96de6e74805fefedf028a45cff6df797",
+      "mode": "0755"
+    },
+    {
+      "path": "deploy/production/config/etc/systemd/system/manshoorplus-sitemap.service",
+      "live": "/etc/systemd/system/manshoorplus-sitemap.service",
+      "sha256": "244ad56d80e729766bbd22053a60aacba6a1e2745f8076be4a973e1102120d0c",
+      "mode": "0644"
+    },
+    {
+      "path": "deploy/production/config/etc/systemd/system/manshoorplus-sitemap.timer",
+      "live": "/etc/systemd/system/manshoorplus-sitemap.timer",
+      "sha256": "5726c13f5be99c6807ae8ae760d77c6ba085357621394385af4593bdab30f2df",
+      "mode": "0644"
+    },
+    {
+      "path": "deploy/production/config/etc/systemd/system/manshoorplus-backup.service",
+      "live": "/etc/systemd/system/manshoorplus-backup.service",
+      "sha256": "0d9df632fa006f2565321e9dec3017e76dac8a16111aface67f14d4ab65c7b1f",
+      "mode": "0644"
+    },
+    {
+      "path": "deploy/production/config/etc/systemd/system/manshoorplus-backup.timer",
+      "live": "/etc/systemd/system/manshoorplus-backup.timer",
+      "sha256": "0bc79f45d8992da79286f1aa29ea7d2aeb87b3932b610d6f74f228e7d2d431dc",
+      "mode": "0644"
+    },
+    {
+      "path": "deploy/production/config/etc/letsencrypt/renewal-hooks/deploy/50-manshoorplus-nginx",
+      "live": "/etc/letsencrypt/renewal-hooks/deploy/50-manshoorplus-nginx",
+      "sha256": "6320ab707e271f3cdde0910ef46fab22d69344688ed81c3468c6a289e71fb846",
+      "mode": "0755"
+    },
+    {
+      "path": "deploy/production/config/etc/ssh/sshd_config.d/00-manshoorplus-hardening.conf",
+      "live": "/etc/ssh/sshd_config.d/00-manshoorplus-hardening.conf",
+      "sha256": "8dc09e3de9174528b6f00681757e40658e0c3ccd6339e76e63b4b4845c0d0626",
+      "mode": "0644"
+    },
+    {
+      "path": "deploy/production/config/etc/sysctl.d/99-manshoorplus-memory.conf",
+      "live": "/etc/sysctl.d/99-manshoorplus-memory.conf",
+      "sha256": "dc675677ebcc291db589f8a697aee9725644fe9fdae2bcad315cb8b2e958460c",
+      "mode": "0644"
+    }
+  ]
+}

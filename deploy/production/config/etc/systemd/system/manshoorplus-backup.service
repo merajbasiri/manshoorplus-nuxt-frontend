@@ -1,0 +1,11 @@
+[Unit]
+Description=Manshoor Plus PostgreSQL Backup
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+TimeoutStartSec=600
+ExecStart=/usr/local/sbin/manshoorplus-db-backup
