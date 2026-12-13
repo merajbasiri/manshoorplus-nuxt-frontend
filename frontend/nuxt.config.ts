@@ -8,6 +8,8 @@ export default defineNuxtConfig({
     authCookieSecure: process.env.NODE_ENV === 'production',
     public: {
       siteUrl: "",
+      // Enable only after the HTTPS gateway and staff intake are ready.
+      courseRegistrationEnabled: false,
     },
   },
 
