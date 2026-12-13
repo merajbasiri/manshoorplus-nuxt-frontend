@@ -11,6 +11,8 @@ jobs:
   smoke:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      COURSE_REGISTRATION_ENABLED: 'true'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -73,6 +75,61 @@ jobs:
             grep -Fq 'اعمال فیلترها' "/tmp/mp-filter-ui-$path.html"
             grep -Fq 'پاک کردن فیلترها' "/tmp/mp-filter-ui-$path.html"
           done
+      - name: Verify registration in disposable PostgreSQL
+        run: |
+          set -euo pipefail
+          # The public IP-only HTTP preview must still block all writes.
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1/api/registrations)" = 403
+          docker compose exec -T backend python - <<'PY'
+          from datetime import date
+          from app.db import SessionLocal
+          from app.models import User
+          from app.course_models import Course, CourseSession
+          with SessionLocal() as db:
+              course = Course(id='11111111-1111-4111-8111-111111111111', slug='ci-registration-test', title='CI registration test', level='beginner')
+              db.add(course)
+              db.flush()
+              db.add(CourseSession(id='22222222-2222-4222-8222-222222222222',course_id=course.id,mode='online',start_date=date(2030,1,1),schedule='CI only',price=1000,capacity=2,remaining_capacity=2))
+              db.commit()
+          PY
+          curl -fsS --max-time 25 http://127.0.0.1/courses/ci-registration-test -o /tmp/mp-registration.html
+          grep -Fq 'ارسال درخواست ثبت‌نام' /tmp/mp-registration.html
+          # Direct container loopback is isolated from public HTTP; exercise the real Nitro -> FastAPI -> DB chain.
+          docker compose exec -T frontend node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict'
+          const origin = 'http://127.0.0.1:3000'
+          const url = origin + '/api/registrations'
+          const body = {full_name:'CI Test Only',phone:'۰۹۱۲۳۴۵۶۷۸۹',course_id:'11111111-1111-4111-8111-111111111111',session_id:'22222222-2222-4222-8222-222222222222',preferred_mode:'online',consent:true}
+          const key = crypto.randomUUID()
+          const send = (payload=body, overrides={}, id=key) => fetch(url,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','Idempotency-Key':id,...overrides},body:JSON.stringify(payload)})
+          assert.equal((await send(body,{Origin:'https://example.invalid'})).status,403)
+          assert.equal((await send({...body,consent:false})).status,422)
+          assert.equal((await send({...body,phone:'bad'})).status,422)
+          assert.equal((await send(body,{},'bad')).status,400)
+          const first = await send()
+          assert.equal(first.status,201)
+          assert.match(first.headers.get('cache-control') || '',/no-store/)
+          const receipt = await first.json()
+          assert.equal(receipt.status,'new')
+          assert.deepEqual(Object.keys(receipt).sort(),['id','status'])
+          const repeated = await send()
+          assert.equal(repeated.status,201)
+          assert.deepEqual(await repeated.json(),receipt)
+          assert.equal((await send(body,{},crypto.randomUUID())).status,409)
+          assert.equal((await send({...body,preferred_mode:'in_person'}, {},crypto.randomUUID())).status,400)
+          console.log('Registration contract passed')
+          JS
+          docker compose exec -T backend python - <<'PY'
+          from sqlalchemy import select, func
+          from app.db import SessionLocal
+          from app.models import User
+          from app.course_models import Registration, RegistrationHistory, CourseSession
+          with SessionLocal() as db:
+              rows = db.scalars(select(Registration).where(Registration.course_id=='11111111-1111-4111-8111-111111111111')).all()
+              assert len(rows)==1 and rows[0].phone=='09123456789' and rows[0].status=='new'
+              assert db.scalar(select(func.count()).select_from(RegistrationHistory).where(RegistrationHistory.registration_id==rows[0].id))==1
+              assert db.get(CourseSession,'22222222-2222-4222-8222-222222222222').remaining_capacity==2
+          PY
       - name: Dispose test containers and volumes
         if: always()
         run: docker compose down -v
