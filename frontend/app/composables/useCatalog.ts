@@ -4,7 +4,8 @@ export type CourseItem = { id: string; title: string; slug: string; excerpt: str
 export type ArticleItem = { id: string; title: string; slug: string; excerpt: string; image: string | null; image_url: string | null; cover_image: string | null; category: Taxonomy | null; published_at: string | null; image_alt?: string | null; body?: string; seo_title?: string | null; seo_description?: string | null }
 export type ListResponse<T> = { success: true; data: T[]; meta: { total: number; total_pages: number; current_page: number } }
 export type DetailResponse<T> = { success: true; data: T }
-export type FiltersResponse = { success: true; data: { categories: Taxonomy[] } }
+export type FilterFacet = { value: string; label: string }
+export type FiltersResponse = { success: true; data: { categories: Taxonomy[]; levels?: FilterFacet[]; modes?: FilterFacet[]; cities?: FilterFacet[]; sort_options?: FilterFacet[]; tags?: Taxonomy[] } }
 import { safeImage as catalogImage } from '~~/shared/catalog-image.mjs'
 export { catalogImage }
 export function toCatalogCard(course: CourseItem): Course {
