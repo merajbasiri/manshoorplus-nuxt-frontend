@@ -11,8 +11,8 @@ export const EXCLUDED_PATHS = Object.freeze([
   '/blog/python-for-beginners-demo',
 ])
 const PUBLIC_PAGES = new Set(['/', '/about', '/contactUs', '/courses', '/blog'])
-export function validDetailSlug(value) {
-  return typeof value === 'string' && value.length <= 140 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) && value !== 'filters'
+export function validDetailSlug(value, kind) {
+  return typeof value === 'string' && value.length <= 140 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) && value !== 'filters' && !(kind === 'course' && value === 'catalog')
 }
 export function normalizePath(path) {
   return typeof path === 'string' ? path.replace(/\/+$/, '') || '/' : ''
@@ -22,7 +22,7 @@ export function publicPath(path) {
   if (EXCLUDED_PATHS.includes(clean)) return false
   if (PUBLIC_PAGES.has(clean)) return true
   const match = /^\/(courses|blog)\/([^/]+)$/.exec(clean)
-  return !!match && validDetailSlug(match[2])
+  return !!match && validDetailSlug(match[2], match[1] === 'courses' ? 'course' : 'article')
 }
 export function cleanText(value) {
   return typeof value === 'string' ? value.replace(/\s+/gu, ' ').trim() : ''
@@ -49,6 +49,13 @@ export function seoMetadata(input) {
     ogTitle: title === BRAND ? title : title + ' | ' + BRAND,
     ogType: input.kind === 'article' ? 'article' : 'website',
   }
+}
+// A successful HTTP response is not proof of a valid detail record.
+export function validDetailRecord(value, slug) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    && typeof value.id === 'string' && value.id.trim().length > 0
+    && typeof value.title === 'string' && value.title.trim().length > 0
+    && value.slug === slug
 }
 export function detailErrorStatus(status) {
   if (status === 404 || status === 400) return 404
