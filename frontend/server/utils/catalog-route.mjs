@@ -1,4 +1,7 @@
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const SORTS = ['default', 'newest', 'oldest', 'title_asc', 'title_desc']
+const COURSE_LEVELS = ['beginner', 'intermediate', 'advanced']
+const COURSE_MODES = ['online', 'in_person']
 export function catalogRoute(resource, method, query = {}) {
   const [kind, item, extra] = String(resource).split('/')
   if (extra !== undefined) return null
@@ -13,12 +16,22 @@ export function catalogRoute(resource, method, query = {}) {
     const perPage = String(query.per_page ?? '12')
     if (!/^[1-9]\d{0,3}$/.test(page) || !/^[1-9]\d{0,2}$/.test(perPage) || Number(perPage) > 100) return null
     params.set('page', page); params.set('per_page', perPage)
-    for (const k of ['category', 'search']) {
+    const textFilters = ['category', 'search', ...(kind === 'courses' ? ['city'] : ['tag'])]
+    for (const k of textFilters) {
       const val = query[k]
       if (val === undefined || val === '') continue
       if (typeof val !== 'string' || val.length > 100) return null
       if (k === 'category' && val === 'all') continue
       params.set(k,val)
+    }
+    const enumFilters = kind === 'courses'
+      ? { sort: SORTS, level: COURSE_LEVELS, mode: COURSE_MODES }
+      : { sort: SORTS, featured: ['true', 'false'] }
+    for (const [k, allowed] of Object.entries(enumFilters)) {
+      const val = query[k]
+      if (val === undefined || val === '') continue
+      if (typeof val !== 'string' || !allowed.includes(val)) return null
+      params.set(k, val)
     }
   }
   const suffix = params.toString()
