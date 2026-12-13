@@ -6,7 +6,8 @@ import { registrationEnabled } from '~~/shared/course-registration.mjs'
 import { validDetailSlug, validDetailRecord, detailErrorStatus, descriptionText } from '~~/shared/seo.mjs'
 definePageMeta({ key: route => route.path })
 const route = useRoute()
-const canRegister = computed(() => registrationEnabled(useRuntimeConfig().public.courseRegistrationEnabled))
+const config = useRuntimeConfig()
+const canRegister = computed(() => registrationEnabled(config.public.courseRegistrationEnabled))
 if (!validDetailSlug(route.params.slug, 'course')) throw createError({ statusCode: 404, statusMessage: 'Course not found', fatal: true })
 const slug = computed(() => encodeURIComponent(String(route.params.slug)))
 const { data, status, error, refresh } = await useFetch<DetailResponse<CourseItem>>(() => '/api/catalog/courses/' + slug.value)
