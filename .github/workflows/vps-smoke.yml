@@ -31,6 +31,16 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1/api/auth/login)" = 403
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1/api/catalog/chat)" = 403
           docker compose exec -T db psql -U postgres -d manshoorplus_auth -Atc "SELECT rolsuper FROM pg_roles WHERE rolname='manshoorplus_auth_app'" | grep -qx f
+      - name: Verify public pages and reserved detail routes
+        run: |
+          set -euo pipefail
+          for path in / /about /contactUs /courses /blog; do
+            test "$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "http://127.0.0.1$path")" = 200
+          done
+          for path in /courses/catalog /courses/filters /blog/filters /courses/ci-public-page-nonexistent /blog/ci-public-page-nonexistent; do
+            test "$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "http://127.0.0.1$path")" = 404
+          done
+          curl -fsS --max-time 25 http://127.0.0.1/api/catalog/courses/catalog | python -c "import json,sys; d=json.load(sys.stdin); assert d['success'] is True and isinstance(d['data']['courses'],list)"
       - name: Dispose test containers and volumes
         if: always()
         run: docker compose down -v
