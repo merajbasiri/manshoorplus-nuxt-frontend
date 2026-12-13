@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { SITE, EXCLUDED_PATHS, publicPath, seoMetadata, descriptionText, structuredData, serializeJsonLd, detailErrorStatus, validDetailSlug } from '../shared/seo.mjs'
+import { SITE, EXCLUDED_PATHS, publicPath, seoMetadata, descriptionText, structuredData, serializeJsonLd, detailErrorStatus, validDetailSlug, validDetailRecord } from '../shared/seo.mjs'
 
 test('canonical only for permitted pages, strips trailing slash', () => {
   for (const path of ['/', '/about', '/contactUs', '/courses', '/blog', '/courses/python-beginner', '/blog/real-article']) {
@@ -45,4 +45,23 @@ test('missing detail is 404; upstream failure is not a soft 404', () => {
   for(const status of [500,502,503,undefined]) assert.equal(detailErrorStatus(status),503)
   for(const slug of ['filters','../x','x/y','', 'a'.repeat(141)]) assert.equal(validDetailSlug(slug),false)
   assert.equal(validDetailSlug('python-beginner'),true)
+})
+
+test('reserved course catalog is not a detail page or indexable URL', () => {
+  assert.equal(validDetailSlug('catalog', 'course'), false)
+  assert.equal(validDetailSlug('catalog', 'article'), true)
+  for (const path of ['/courses/catalog', '/courses/catalog/']) {
+    assert.equal(publicPath(path), false)
+    assert.equal(seoMetadata({path, title:'Catalog', description:'Catalog'}).canonical, undefined)
+    assert.equal(seoMetadata({path, title:'Catalog', description:'Catalog'}).robots, 'noindex, nofollow')
+  }
+  assert.equal(publicPath('/blog/catalog'), true)
+})
+test('detail record rejects list envelopes, missing fields and mismatched slugs', () => {
+  const valid = {id:'uuid', title:'پایتون', slug:'python-beginner'}
+  assert.equal(validDetailRecord(valid, 'python-beginner'), true)
+  for (const value of [undefined, null, [], {}, {courses:[valid]}, {...valid, id:''}, {...valid,title:' '}, {...valid,slug:'another'}]) {
+    assert.equal(validDetailRecord(value, 'python-beginner'), false)
+  }
+  assert.equal(detailErrorStatus(undefined), 503)
 })
