@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import type { CourseItem, DetailResponse } from '~/composables/useCatalog'
 import { catalogImage } from '~/composables/useCatalog'
-import { validDetailSlug, detailErrorStatus, descriptionText } from '~~/shared/seo.mjs'
+import { validDetailSlug, validDetailRecord, detailErrorStatus, descriptionText } from '~~/shared/seo.mjs'
 definePageMeta({ key: route => route.path })
 const route = useRoute()
-if (!validDetailSlug(route.params.slug)) throw createError({ statusCode: 404, statusMessage: 'Course not found', fatal: true })
+if (!validDetailSlug(route.params.slug, 'course')) throw createError({ statusCode: 404, statusMessage: 'Course not found', fatal: true })
 const slug = computed(() => encodeURIComponent(String(route.params.slug)))
 const { data, status, error, refresh } = await useFetch<DetailResponse<CourseItem>>(() => '/api/catalog/courses/' + slug.value)
 const course = computed(() => data.value?.data)
-if (error.value || !course.value) {
+if (error.value || !validDetailRecord(course.value, String(route.params.slug))) {
   const statusCode = detailErrorStatus(error.value?.statusCode)
   throw createError({ statusCode, statusMessage: statusCode === 404 ? 'Course not found' : 'Catalog temporarily unavailable', fatal: true })
 }
