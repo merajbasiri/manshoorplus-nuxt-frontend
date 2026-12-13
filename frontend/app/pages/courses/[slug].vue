@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import type { CourseItem, DetailResponse } from '~/composables/useCatalog'
 import { catalogImage } from '~/composables/useCatalog'
+import RegistrationForm from '~/components/course/RegistrationForm.vue'
+import { registrationEnabled } from '~~/shared/course-registration.mjs'
 import { validDetailSlug, validDetailRecord, detailErrorStatus, descriptionText } from '~~/shared/seo.mjs'
 definePageMeta({ key: route => route.path })
 const route = useRoute()
+const canRegister = computed(() => registrationEnabled(useRuntimeConfig().public.courseRegistrationEnabled))
 if (!validDetailSlug(route.params.slug, 'course')) throw createError({ statusCode: 404, statusMessage: 'Course not found', fatal: true })
 const slug = computed(() => encodeURIComponent(String(route.params.slug)))
 const { data, status, error, refresh } = await useFetch<DetailResponse<CourseItem>>(() => '/api/catalog/courses/' + slug.value)
@@ -41,7 +44,11 @@ const levelNames: Record<string,string> = { beginner: 'مقدماتی', intermed
         <div><dt class="text-muted">ثبت‌نام</dt><dd>{{ course.registration_open ? 'جلسه قابل ثبت‌نام وجود دارد؛ برای هماهنگی تماس بگیرید' : 'زمان ثبت‌نام هنوز اعلام نشده است' }}</dd></div>
       </dl>
       <div v-if="course.syllabus?.length" class="mt-6"><h2 class="font-bold">سرفصل‌ها</h2><ul class="list-disc ps-6"><li v-for="(item,i) in course.syllabus" :key="i">{{ item }}</li></ul></div>
-      <UButton class="mt-6" to="/contactUs">ارتباط با منشور پلاس</UButton>
+      <div class="mt-6 flex flex-wrap gap-3">
+        <UButton v-if="canRegister" :to="{ hash: '#course-registration' }">درخواست ثبت‌نام</UButton>
+        <UButton to="/contactUs" variant="outline">ارتباط با منشور پلاس</UButton>
+      </div>
     </UCard>
+    <RegistrationForm v-if="canRegister && course && !error && status !== 'pending'" :key="course.id" :course="course" />
   </UContainer>
 </template>
