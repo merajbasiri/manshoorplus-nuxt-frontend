@@ -19,7 +19,7 @@ const options = computed(() => [{ label: 'تمامی مقالات', value: 'all'
       <div v-else-if="status === 'pending'" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"><UIBlogCard v-for="n in 3" :key="n" is-loading /></div>
       <div v-else-if="posts?.data.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"><UIBlogCard v-for="post in posts.data" :key="post.id" :title="post.title" :description="post.excerpt" :image="catalogImage(post.image_url || post.cover_image)" :date="post.published_at || undefined" :badge="post.category?.name" :to="'/blog/' + encodeURIComponent(post.slug)" /></div>
       <p v-else>مقاله‌ای پیدا نشد.</p>
-      <div v-if="(posts?.meta.total_pages || 0) > 1" class="flex justify-center gap-3"><UButton :disabled="page <= 1" @click="page--">قبلی</UButton><span>{{ page }}</span><UButton :disabled="page >= (posts?.meta.total_pages || 1)" @click="page++">بعدی</UButton></div>
+      <div v-if="page > 1 || (posts?.meta.total_pages || 0) > 1" class="flex justify-center gap-3"><UButton :disabled="page <= 1 || status === 'pending'" @click="page--">قبلی</UButton><span>{{ page }}</span><UButton :disabled="status === 'pending' || page >= (posts?.meta.total_pages || 1)" @click="page++">بعدی</UButton></div>
     </UContainer>
   </div>
 </template>
