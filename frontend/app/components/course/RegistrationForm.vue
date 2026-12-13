@@ -25,7 +25,7 @@ async function submit() {
     full_name: form.full_name, phone: form.phone, course_id: props.course.id,
     session_id: selected.value?.id ?? null,
     preferred_mode: selected.value?.mode ?? form.preferred_mode,
-    city: selected.value?.city ?? form.city, message: form.message, consent: form.consent,
+    city: selected.value ? selected.value.city : form.city, message: form.message, consent: form.consent,
   })
   if (!payload) { feedback.value = 'نام، شماره موبایل معتبر (۰۹ و ۱۱ رقم)، شیوه برگزاری و رضایت تماس را بررسی کنید.'; return }
   if (!globalThis.crypto?.randomUUID) { feedback.value = 'برای ارسال امن درخواست از اتصال HTTPS استفاده کنید.'; return }
