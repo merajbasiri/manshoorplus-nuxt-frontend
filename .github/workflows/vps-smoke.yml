@@ -41,6 +41,38 @@ jobs:
             test "$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "http://127.0.0.1$path")" = 404
           done
           curl -fsS --max-time 25 http://127.0.0.1/api/catalog/courses/catalog | python -c "import json,sys; d=json.load(sys.stdin); assert d['success'] is True and isinstance(d['data']['courses'],list)"
+      - name: Verify advanced catalog filter contracts and rendered controls
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 25 http://127.0.0.1/api/catalog/courses/filters -o /tmp/mp-course-filters.json
+          curl -fsS --max-time 25 http://127.0.0.1/api/catalog/articles/filters -o /tmp/mp-article-filters.json
+          curl -fsS --max-time 25 'http://127.0.0.1/api/catalog/courses?level=advanced&mode=in_person&city=karaj&sort=title_asc' -o /tmp/mp-filtered-courses.json
+          curl -fsS --max-time 25 'http://127.0.0.1/api/catalog/articles?tag=python&featured=false&sort=newest' -o /tmp/mp-filtered-articles.json
+          python3 - <<'PY'
+          import json
+          from urllib.parse import urlsplit, parse_qs
+
+          def load(name):
+              with open('/tmp/mp-' + name + '.json') as f:
+                  data = json.load(f)
+              assert data['success'] is True
+              return data
+
+          for name, keys in [('course-filters', ('categories','levels','modes','cities','sort_options')), ('article-filters', ('categories','tags'))]:
+              data = load(name)['data']
+              assert all(isinstance(data[key], list) for key in keys)
+
+          for name, expected in [('filtered-courses', {'level':'advanced','mode':'in_person','city':'karaj','sort':'title_asc'}), ('filtered-articles', {'tag':'python','featured':'false','sort':'newest'})]:
+              data = load(name)
+              assert isinstance(data['data'], list)
+              actual = parse_qs(urlsplit(data['links']['self']).query)
+              assert all(actual.get(k) == [v] for k, v in expected.items()), actual
+          PY
+          for path in courses blog; do
+            curl -fsS --max-time 25 "http://127.0.0.1/$path" -o "/tmp/mp-filter-ui-$path.html"
+            grep -Fq 'اعمال فیلترها' "/tmp/mp-filter-ui-$path.html"
+            grep -Fq 'پاک کردن فیلترها' "/tmp/mp-filter-ui-$path.html"
+          done
       - name: Dispose test containers and volumes
         if: always()
         run: docker compose down -v
