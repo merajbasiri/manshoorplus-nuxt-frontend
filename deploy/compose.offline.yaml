@@ -48,6 +48,7 @@ services:
       NUXT_AUTH_API_BASE: http://backend:8000
       NUXT_AUTH_COOKIE_SECURE: "true"
       NUXT_PUBLIC_COURSE_REGISTRATION_ENABLED: ${COURSE_REGISTRATION_ENABLED:-false}
+      NUXT_PUBLIC_CONTACT_FORM_ENABLED: ${CONTACT_FORM_ENABLED:-false}
     depends_on:
       backend:
         condition: service_healthy

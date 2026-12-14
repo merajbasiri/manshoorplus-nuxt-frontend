@@ -10,6 +10,7 @@ export default defineNuxtConfig({
       siteUrl: "",
       // Enable only after the HTTPS gateway and staff intake are ready.
       courseRegistrationEnabled: false,
+      contactFormEnabled: false,
     },
   },
 
