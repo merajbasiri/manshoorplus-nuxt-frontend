@@ -46,6 +46,7 @@ services:
       NUXT_AUTH_COOKIE_SECURE: "true"
       NUXT_PUBLIC_COURSE_REGISTRATION_ENABLED: ${COURSE_REGISTRATION_ENABLED:-false}
       NUXT_PUBLIC_CONTACT_FORM_ENABLED: ${CONTACT_FORM_ENABLED:-false}
+      NUXT_PUBLIC_AUTH_SESSIONS_ENABLED: ${AUTH_SESSIONS_ENABLED:-false}
     depends_on:
       backend:
         condition: service_healthy

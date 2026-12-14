@@ -11,6 +11,7 @@ export default defineNuxtConfig({
       // Enable only after the HTTPS gateway and staff intake are ready.
       courseRegistrationEnabled: false,
       contactFormEnabled: false,
+      authSessionsEnabled: false,
     },
   },
 

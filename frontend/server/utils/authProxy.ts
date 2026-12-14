@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto'
 import {
-  createError, deleteCookie, getCookie, getRequestHeader, readBody,
+  createError, deleteCookie, getCookie, getRequestHeader, getRequestURL, getRouterParam, readRawBody,
   setCookie, setResponseHeader,
 } from 'h3'
 import type { H3Event } from 'h3'
+import { authMutationOrigin, shouldClearRefresh, sessionIdValid } from '~~/shared/auth-safety.mjs'
+import { registrationEnabled } from '~~/shared/course-registration.mjs'
 
 type AuthUser = {
   id: string
@@ -51,30 +53,22 @@ function clearTokens(event: H3Event) {
 }
 
 function assertSameOrigin(event: H3Event) {
-  // Cookie-authenticated mutations must not accept cross-site browser requests.
-  if (getRequestHeader(event, 'sec-fetch-site') === 'cross-site') {
-    throw createError({ statusCode: 403, statusMessage: 'درخواست غیرمجاز است' })
-  }
-  const origin = getRequestHeader(event, 'origin')
-  if (origin) {
-    const host = getRequestHeader(event, 'host')
-    let originHost: string
-    try { originHost = new URL(origin).host } catch {
-      throw createError({ statusCode: 403, statusMessage: 'مبدأ نامعتبر است' })
-    }
-    if (!host || originHost.toLowerCase() !== host.toLowerCase()) {
-      throw createError({ statusCode: 403, statusMessage: 'مبدأ درخواست مجاز نیست' })
-    }
-  }
+  const forwarded = getRequestHeader(event, 'x-forwarded-proto')
+  const protocol = forwarded ? forwarded + ':' : getRequestURL(event).protocol
+  if (!authMutationOrigin(getRequestHeader(event, 'origin'), getRequestHeader(event, 'host'), protocol, getRequestHeader(event, 'sec-fetch-site'))) throw createError({ statusCode: 403, statusMessage: 'Invalid origin' })
 }
 
 async function upstream<T>(
   event: H3Event,
-  path: 'login' | 'register' | 'me' | 'refresh' | 'logout',
-  options: { method?: 'GET' | 'POST', body?: unknown, access?: string, refresh?: string } = {},
+  path: 'login' | 'register' | 'me' | 'refresh' | 'logout' | 'sessions' | 'logout-all' | `sessions/${string}`,
+  options: { method?: 'GET' | 'POST' | 'DELETE', body?: unknown, access?: string, refresh?: string } = {},
 ): Promise<T> {
   // Fixed server-owned paths: the browser cannot select the upstream URL.
-  const base = useRuntimeConfig(event).authApiBase.replace(/\/$/, '')
+  const base = String(useRuntimeConfig(event).authApiBase).replace(/\/+$/, '')
+  try {
+    const target = new URL(base)
+    if (target.username || target.password || target.search || target.hash || target.pathname !== '/' || (target.protocol !== 'https:' && !(target.protocol === 'http:' && (['localhost','127.0.0.1'].includes(target.hostname) || target.origin === 'http://backend:8000')))) throw new Error()
+  } catch { throw createError({ statusCode: 500, statusMessage: 'Invalid backend configuration' }) }
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
   if (options.access) headers.Authorization = `Bearer ${options.access}`
@@ -120,7 +114,7 @@ async function renewTokens(event: H3Event): Promise<TokenResponse> {
     saveTokens(event, tokens)
     return tokens
   } catch (error) {
-    clearTokens(event)
+    if (shouldClearRefresh((error as {statusCode?:number}).statusCode)) clearTokens(event)
     throw error
   }
 }
@@ -129,7 +123,18 @@ async function renewTokens(event: H3Event): Promise<TokenResponse> {
 export async function authLoginOrRegister(event: H3Event, path: 'login' | 'register') {
   assertSameOrigin(event)
   applyNoStore(event)
-  const body = await readBody(event)
+  if (getRequestHeader(event, 'content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/json') throw createError({statusCode:415})
+  const length = Number(getRequestHeader(event, 'content-length'))
+  if (!Number.isSafeInteger(length) || length < 1 || length > 8192) throw createError({statusCode:413})
+  const raw = await readRawBody(event)
+  if (!raw || Buffer.byteLength(raw) > 8192) throw createError({statusCode:413})
+  let input: unknown
+  try { input = JSON.parse(raw) } catch { throw createError({statusCode:400}) }
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw createError({statusCode:422})
+  const data = input as Record<string, unknown>
+  const fields = path === 'register' ? ['email','password','full_name'] : ['email','password']
+  if (Object.keys(data).some(k => !fields.includes(k)) || fields.some(k => typeof data[k] !== 'string')) throw createError({statusCode:422})
+  const body = Object.fromEntries(fields.map(k => [k, data[k]]))
   const tokens = await upstream<TokenResponse>(event, path, { method: 'POST', body })
   saveTokens(event, tokens)
   return { user: tokens.user, expires_in: tokens.expires_in }
@@ -163,8 +168,43 @@ export async function authLogout(event: H3Event) {
   const refresh = getCookie(event, cookies(event).refresh)
   try {
     if (refresh) await upstream<void>(event, 'logout', { method: 'POST', refresh })
-  } finally {
-    clearTokens(event)
+  } catch (error) {
+    if ((error as {statusCode?:number}).statusCode !== 401) throw error
   }
+  clearTokens(event)
   // HTTP 204 response in the server route handler.
+}
+
+type SessionRecord = { id: string; created_at: string; expires_at: string; current: boolean }
+function requireSessionFeature(event: H3Event) {
+  applyNoStore(event)
+  if (!registrationEnabled(useRuntimeConfig(event).public.authSessionsEnabled)) throw createError({statusCode:404})
+}
+async function withAccess<T>(event: H3Event, operation: (access: string) => Promise<T>): Promise<T> {
+  const access = getCookie(event, cookies(event).access)
+  if (access) {
+    try { return await operation(access) }
+    catch (error) { if ((error as {statusCode?:number}).statusCode !== 401) throw error }
+  }
+  const tokens = await renewTokens(event)
+  return operation(tokens.access_token)
+}
+export async function authSessions(event: H3Event) {
+  requireSessionFeature(event)
+  const result = await withAccess(event, access => upstream<{items:SessionRecord[]}>(event,'sessions',{access}))
+  if (!Array.isArray(result?.items) || result.items.some(s => !sessionIdValid(s?.id) || typeof s.created_at !== 'string' || typeof s.expires_at !== 'string' || typeof s.current !== 'boolean')) throw createError({statusCode:502})
+  return {items:result.items.map(s => ({id:s.id,created_at:s.created_at,expires_at:s.expires_at,current:s.current}))}
+}
+export async function authRevokeSession(event: H3Event) {
+  requireSessionFeature(event)
+  assertSameOrigin(event)
+  const id = getRouterParam(event,'id')
+  if (!sessionIdValid(id)) throw createError({statusCode:404})
+  await withAccess(event, access => upstream<void>(event,`sessions/${id}`,{method:'DELETE',access}))
+}
+export async function authLogoutAll(event: H3Event) {
+  requireSessionFeature(event)
+  assertSameOrigin(event)
+  await withAccess(event, access => upstream<void>(event,'logout-all',{method:'POST',access}))
+  clearTokens(event)
 }

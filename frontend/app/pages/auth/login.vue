@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import * as z from "zod";
+import { safeAuthRedirect } from "~~/shared/auth-safety.mjs";
 import type { FormSubmitEvent, FormErrorEvent, AuthFormField } from "@nuxt/ui";
 
 /**
@@ -28,7 +29,7 @@ const schema = z.object({
   email: z.email("ایمیل نامعتبر است"),
   password: z
     .string("رمز عبور الزامی است")
-    .min(8, "رمز عبور باید حداقل ۸ کاراکتر باشد"),
+    .min(1, "رمز عبور الزامی است").max(128),
 });
 
 type Schema = z.output<typeof schema>;
@@ -67,11 +68,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
   try {
     await login(payload.data);
     toast.add({ title: "ورود موفق", description: "خوش آمدید!", color: "success" });
-    const requested = route.query.redirect;
-    const redirect = typeof requested === 'string' && requested.startsWith('/')
-      && !requested.startsWith('//') && !requested.startsWith('/\\')
-      && !requested.startsWith('/auth/') ? requested : '/account';
-    await navigateTo(redirect);
+    await navigateTo(safeAuthRedirect(route.query.redirect));
   } catch (error) {
     toast.add({ title: "خطا در ورود", description: authErrorMessage(error), color: "error" });
   } finally {
@@ -80,7 +77,8 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
 }
 
 onMounted(async () => {
-  if (await fetchUser()) await navigateTo('/account');
+  try { if (await fetchUser()) await navigateTo('/account'); }
+  catch { toast.add({title:'ارتباط با سرویس احراز هویت برقرار نشد',color:'warning'}) }
 });
 // -----------------eror handeling----------------
 async function onError(event: FormErrorEvent) {
