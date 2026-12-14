@@ -7,6 +7,7 @@ from app.config import get_settings
 from app.db import Base
 from app import models  # noqa: F401 - register auth model metadata
 from app import course_models  # noqa: F401 - register v1 model metadata
+from app import contact_models  # noqa: F401 - register private contact metadata
 from app import cms_models  # noqa: F401 - register CMS model metadata
 
 config = context.config

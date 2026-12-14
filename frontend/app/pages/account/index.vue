@@ -2,6 +2,10 @@
 definePageMeta({ middleware: 'auth' })
 useHead({ title: 'حساب کاربری' })
 
+import { registrationEnabled } from '~~/shared/course-registration.mjs'
+import AccountSessions from '~/components/account/AccountSessions.vue'
+const config = useRuntimeConfig()
+const sessionsEnabled = computed(() => registrationEnabled(config.public.authSessionsEnabled))
 const { user, logout } = useAuth()
 const toast = useToast()
 const signingOut = ref(false)
@@ -37,5 +41,6 @@ async function signOut() {
         <UButton color="error" icon="i-lucide-log-out" :loading="signingOut" @click="signOut">خروج از حساب</UButton>
       </div>
     </UPageCard>
+    <AccountSessions v-if="user && sessionsEnabled" class="mt-6" />
   </main>
 </template>

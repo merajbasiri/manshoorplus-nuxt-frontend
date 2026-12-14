@@ -20,10 +20,11 @@ export function useAuth() {
       // On SSR, request cookies are forwarded through useRequestFetch.
       const requester = import.meta.server ? useRequestFetch() : $fetch
       user.value = await requester<AuthUser>('/api/auth/me')
-    } catch {
-      user.value = null
-    } finally {
       checked.value = true
+    } catch (error) {
+      if ((errorStatus(error)) === 401) { user.value = null; checked.value = true; return null }
+      checked.value = false
+      throw error
     }
     return user.value
   }
@@ -48,7 +49,8 @@ export function useAuth() {
       user.value = result.user
       checked.value = true
       return result.user
-    } catch {
+    } catch (error) {
+      if (errorStatus(error) === 401) { user.value = null; checked.value = true }
       // Network failures should not destroy local UI state; the next /me will
       // validate access or retry refresh. Invalid tokens are cleared by Nitro.
       return null
@@ -56,11 +58,20 @@ export function useAuth() {
   }
 
   async function logout() {
-    try { await $fetch('/api/auth/logout', { method: 'POST' }) }
-    finally { user.value = null; checked.value = true }
+    await $fetch('/api/auth/logout', { method: 'POST', retry: 0 })
+    user.value = null; checked.value = true
   }
 
-  return { user: readonly(user), checked: readonly(checked), fetchUser, login, register, refresh, logout }
+  async function logoutAll() {
+    await $fetch('/api/auth/logout-all', {method:'POST',retry:0})
+    user.value = null; checked.value = true
+  }
+  return { user: readonly(user), checked: readonly(checked), fetchUser, login, register, refresh, logout, logoutAll }
+}
+
+function errorStatus(error: unknown) {
+  const e = error as {statusCode?:number;status?:number}
+  return e?.statusCode ?? e?.status
 }
 
 export function authErrorMessage(error: unknown): string {

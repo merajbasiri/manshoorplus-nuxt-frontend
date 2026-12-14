@@ -214,6 +214,7 @@ def logout_all_sessions(user: User = Depends(require_user),
 # New course/CRM routes use the additive /api/v1 namespace.
 from app.course_helpers import APIError
 from app.course_public import router as public_courses_router
+from app.contact_public import router as contact_router
 from app.course_admin_catalog import router as admin_catalog_router
 from app.course_admin_regs import router as admin_registrations_router
 from app.cms_public import router as public_content_router
@@ -225,6 +226,7 @@ from app.cms_admin import router as admin_content_router
 from app.blog_preview import router as staging_blog_preview_router
 
 app.include_router(public_courses_router)
+app.include_router(contact_router)
 app.include_router(admin_catalog_router)
 app.include_router(admin_registrations_router)
 app.include_router(public_content_router)
@@ -268,7 +270,7 @@ async def auth_no_store(request: Request, call_next):
     response = await call_next(request)
     path = request.url.path
     if (path.startswith("/api/v1/chatbot/") or path.startswith("/auth/") or path.startswith("/api/v1/admin/")
-            or path.startswith("/api/v1/registrations") or path.startswith("/api/v1/otp/")):
+            or path == "/api/v1/contact" or path.startswith("/api/v1/registrations") or path.startswith("/api/v1/otp/")):
         # Explicitly override Vercel default cache-control for sensitive payloads.
         response.headers["Cache-Control"] = "private, no-store, max-age=0"
         response.headers["Pragma"] = "no-cache"

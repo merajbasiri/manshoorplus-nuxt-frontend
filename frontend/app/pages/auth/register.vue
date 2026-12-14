@@ -13,20 +13,24 @@ const schema = z.object({
   full_name: z.string().trim().min(2, 'نام باید حداقل دو کاراکتر باشد').max(100),
   email: z.email('ایمیل نامعتبر است'),
   password: z.string().min(8, 'رمز عبور باید حداقل ۸ کاراکتر باشد').max(128),
-})
+  confirmPassword: z.string().min(1, 'تکرار رمز عبور الزامی است'),
+}).refine(data => data.password === data.confirmPassword, {path:['confirmPassword'],message:'رمزهای عبور یکسان نیستند'})
 type Schema = z.output<typeof schema>
 
 const fields: AuthFormField[] = [
+  
   { name: 'full_name', type: 'text', label: 'نام و نام خانوادگی', placeholder: 'نام و نام خانوادگی', required: true, icon: 'i-lucide-user' },
   { name: 'email', type: 'email', label: 'ایمیل', placeholder: 'example@email.com', required: true, icon: 'i-lucide-mail' },
   { name: 'password', type: 'password', label: 'رمز عبور', placeholder: 'حداقل ۸ کاراکتر', required: true, icon: 'i-lucide-lock' },
+  { name:'confirmPassword',type:'password',label:'تکرار رمز عبور',required:true,icon:'i-lucide-lock' },
 ]
 
 async function onSubmit(event: FormSubmitEvent<Schema>) {
   if (submitting.value) return
   submitting.value = true
   try {
-    await register(event.data)
+    const {full_name,email,password} = event.data
+    await register({full_name,email,password})
     toast.add({ title: 'ثبت‌نام موفق', description: 'حساب شما ساخته شد.', color: 'success' })
     await navigateTo('/account')
   } catch (error) {
@@ -43,7 +47,8 @@ function onError(event: FormErrorEvent) {
 }
 
 onMounted(async () => {
-  if (await fetchUser()) await navigateTo('/account')
+  try { if (await fetchUser()) await navigateTo('/account') }
+  catch { toast.add({title:'ارتباط با سرویس احراز هویت برقرار نشد',color:'warning'}) }
 })
 </script>
 

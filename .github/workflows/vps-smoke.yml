@@ -11,6 +11,9 @@ jobs:
   smoke:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      COURSE_REGISTRATION_ENABLED: 'true'
+      AUTH_SESSIONS_ENABLED: 'true'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,6 +34,146 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1/api/auth/login)" = 403
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1/api/catalog/chat)" = 403
           docker compose exec -T db psql -U postgres -d manshoorplus_auth -Atc "SELECT rolsuper FROM pg_roles WHERE rolname='manshoorplus_auth_app'" | grep -qx f
+      - name: Verify public pages and reserved detail routes
+        run: |
+          set -euo pipefail
+          for path in / /about /contactUs /courses /blog; do
+            test "$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "http://127.0.0.1$path")" = 200
+          done
+          for path in /courses/catalog /courses/filters /blog/filters /courses/ci-public-page-nonexistent /blog/ci-public-page-nonexistent; do
+            test "$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "http://127.0.0.1$path")" = 404
+          done
+          curl -fsS --max-time 25 http://127.0.0.1/api/catalog/courses/catalog | python -c "import json,sys; d=json.load(sys.stdin); assert d['success'] is True and isinstance(d['data']['courses'],list)"
+      - name: Verify advanced catalog filter contracts and rendered controls
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 25 http://127.0.0.1/api/catalog/courses/filters -o /tmp/mp-course-filters.json
+          curl -fsS --max-time 25 http://127.0.0.1/api/catalog/articles/filters -o /tmp/mp-article-filters.json
+          curl -fsS --max-time 25 'http://127.0.0.1/api/catalog/courses?level=advanced&mode=in_person&city=karaj&sort=title_asc' -o /tmp/mp-filtered-courses.json
+          curl -fsS --max-time 25 'http://127.0.0.1/api/catalog/articles?tag=python&featured=false&sort=newest' -o /tmp/mp-filtered-articles.json
+          python3 - <<'PY'
+          import json
+          from urllib.parse import urlsplit, parse_qs
+
+          def load(name):
+              with open('/tmp/mp-' + name + '.json') as f:
+                  data = json.load(f)
+              assert data['success'] is True
+              return data
+
+          for name, keys in [('course-filters', ('categories','levels','modes','cities','sort_options')), ('article-filters', ('categories','tags'))]:
+              data = load(name)['data']
+              assert all(isinstance(data[key], list) for key in keys)
+
+          for name, expected in [('filtered-courses', {'level':'advanced','mode':'in_person','city':'karaj','sort':'title_asc'}), ('filtered-articles', {'tag':'python','featured':'false','sort':'newest'})]:
+              data = load(name)
+              assert isinstance(data['data'], list)
+              actual = parse_qs(urlsplit(data['links']['self']).query)
+              assert all(actual.get(k) == [v] for k, v in expected.items()), actual
+          PY
+          for path in courses blog; do
+            curl -fsS --max-time 25 "http://127.0.0.1/$path" -o "/tmp/mp-filter-ui-$path.html"
+            grep -Fq 'اعمال فیلترها' "/tmp/mp-filter-ui-$path.html"
+            grep -Fq 'پاک کردن فیلترها' "/tmp/mp-filter-ui-$path.html"
+          done
+      - name: Verify registration in disposable PostgreSQL
+        run: |
+          set -euo pipefail
+          # The public IP-only HTTP preview must still block all writes.
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1/api/registrations)" = 403
+          docker compose exec -T backend python - <<'PY'
+          from datetime import date
+          from app.db import SessionLocal
+          from app.models import User
+          from app.course_models import Course, CourseSession
+          with SessionLocal() as db:
+              course = Course(id='11111111-1111-4111-8111-111111111111', slug='ci-registration-test', title='CI registration test', level='beginner')
+              db.add(course)
+              db.flush()
+              db.add(CourseSession(id='22222222-2222-4222-8222-222222222222',course_id=course.id,mode='online',start_date=date(2030,1,1),schedule='CI only',price=1000,capacity=2,remaining_capacity=2))
+              db.commit()
+          PY
+          curl -fsS --max-time 25 http://127.0.0.1/courses/ci-registration-test -o /tmp/mp-registration.html
+          grep -Fq 'ارسال درخواست ثبت‌نام' /tmp/mp-registration.html
+          # Direct container loopback is isolated from public HTTP; exercise the real Nitro -> FastAPI -> DB chain.
+          docker compose exec -T frontend node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict'
+          const origin = 'http://127.0.0.1:3000'
+          const url = origin + '/api/registrations'
+          const body = {full_name:'CI Test Only',phone:'۰۹۱۲۳۴۵۶۷۸۹',course_id:'11111111-1111-4111-8111-111111111111',session_id:'22222222-2222-4222-8222-222222222222',preferred_mode:'online',consent:true}
+          const key = crypto.randomUUID()
+          const send = (payload=body, overrides={}, id=key) => fetch(url,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','Idempotency-Key':id,...overrides},body:JSON.stringify(payload)})
+          assert.equal((await send(body,{Origin:'https://example.invalid'})).status,403)
+          assert.equal((await send({...body,consent:false})).status,422)
+          assert.equal((await send({...body,phone:'bad'})).status,422)
+          assert.equal((await send(body,{},'bad')).status,400)
+          const first = await send()
+          assert.equal(first.status,201)
+          assert.match(first.headers.get('cache-control') || '',/no-store/)
+          const receipt = await first.json()
+          assert.equal(receipt.status,'new')
+          assert.deepEqual(Object.keys(receipt).sort(),['id','status'])
+          const repeated = await send()
+          assert.equal(repeated.status,201)
+          assert.deepEqual(await repeated.json(),receipt)
+          assert.equal((await send(body,{},crypto.randomUUID())).status,409)
+          assert.equal((await send({...body,preferred_mode:'in_person'}, {},crypto.randomUUID())).status,400)
+          console.log('Registration contract passed')
+          JS
+          docker compose exec -T backend python - <<'PY'
+          from sqlalchemy import select, func
+          from app.db import SessionLocal
+          from app.models import User
+          from app.course_models import Registration, RegistrationHistory, CourseSession
+          with SessionLocal() as db:
+              rows = db.scalars(select(Registration).where(Registration.course_id=='11111111-1111-4111-8111-111111111111')).all()
+              assert len(rows)==1 and rows[0].phone=='09123456789' and rows[0].status=='new'
+              assert db.scalar(select(func.count()).select_from(RegistrationHistory).where(RegistrationHistory.registration_id==rows[0].id))==1
+              assert db.get(CourseSession,'22222222-2222-4222-8222-222222222222').remaining_capacity==2
+          PY
+      - name: Verify authentication and session lifecycle through Nitro
+        run: |
+          set -euo pipefail
+          docker compose exec -T frontend node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict'
+          const origin = 'http://127.0.0.1:3000'
+          const auth = origin + '/api/auth/'
+          const identity = {full_name:'CI Auth Test',email:'ci-auth@example.com',password:'Disposable-CI-Test-12345!'}
+          const credentials = {email:identity.email,password:identity.password}
+          const request = (path, method='GET', body, cookie='', source=origin) => fetch(auth+path,{method,headers:{...(source?{Origin:source}:{}),...(body?{'Content-Type':'application/json'}:{}),...(cookie?{Cookie:cookie}:{})},...(body?{body:JSON.stringify(body)}:{})})
+          const cookies = response => response.headers.getSetCookie().filter(x=>x.startsWith('__Host-mp_')).map(x=>x.split(';')[0]).join('; ')
+          assert.equal((await request('register','POST',identity,'','https://example.invalid')).status,403)
+          assert.equal((await request('register','POST',identity,'','')).status,403)
+          assert.equal((await request('register','POST',{...identity,role:'admin'})).status,422)
+          const registered = await request('register','POST',identity)
+          assert.equal(registered.status,200)
+          const publicBody=await registered.json()
+          assert.deepEqual(Object.keys(publicBody).sort(),['expires_in','user'])
+          assert.match(registered.headers.get('cache-control')||'',/no-store/)
+          const setCookies=registered.headers.getSetCookie().filter(x=>x.startsWith('__Host-mp_'))
+          assert.equal(setCookies.length,2)
+          for(const c of setCookies) {assert.match(c,/HttpOnly/i);assert.match(c,/Secure/i);assert.match(c,/SameSite=Lax/i)}
+          const first=cookies(registered)
+          const login=await request('login','POST',credentials)
+          assert.equal(login.status,200)
+          let second=cookies(login)
+          assert.equal((await request('me','GET',undefined,second)).status,200)
+          assert.equal((await request('sessions')).status,401)
+          const list=await request('sessions','GET',undefined,second)
+          assert.equal(list.status,200)
+          const sessions=(await list.json()).items
+          assert.equal(sessions.length,2)
+          assert.equal(sessions.filter(s=>s.current).length,1)
+          const other=sessions.find(s=>!s.current)
+          assert.equal((await request('sessions/'+other.id,'DELETE',undefined,second,'https://example.invalid')).status,403)
+          assert.equal((await request('sessions/'+other.id,'DELETE',undefined,second)).status,204)
+          assert.equal((await request('me','GET',undefined,first)).status,401)
+          const rotated=await request('refresh','POST',undefined,second)
+          assert.equal(rotated.status,200)
+          second=cookies(rotated)
+          assert.equal((await request('logout-all','POST',undefined,second)).status,204)
+          assert.equal((await request('me','GET',undefined,second)).status,401)
+          JS
       - name: Dispose test containers and volumes
         if: always()
         run: docker compose down -v

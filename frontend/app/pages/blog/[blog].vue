@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import type { ArticleItem, DetailResponse } from '~/composables/useCatalog'
 import { catalogImage } from '~/composables/useCatalog'
-import { validDetailSlug, detailErrorStatus, descriptionText } from '~~/shared/seo.mjs'
+import { validDetailSlug, validDetailRecord, detailErrorStatus, descriptionText } from '~~/shared/seo.mjs'
 definePageMeta({ key: route => route.path })
 const route = useRoute()
-if (!validDetailSlug(route.params.blog)) throw createError({ statusCode: 404, statusMessage: 'Article not found', fatal: true })
+if (!validDetailSlug(route.params.blog, 'article')) throw createError({ statusCode: 404, statusMessage: 'Article not found', fatal: true })
 const { data, status, error, refresh } = await useFetch<DetailResponse<ArticleItem>>(() => '/api/catalog/articles/' + encodeURIComponent(String(route.params.blog)))
 const post = computed(() => data.value?.data)
 const image = computed(() => catalogImage(post.value?.image_url || post.value?.cover_image))
-if (error.value || !post.value) {
+if (error.value || !validDetailRecord(post.value, String(route.params.blog))) {
   const statusCode = detailErrorStatus(error.value?.statusCode)
   throw createError({ statusCode, statusMessage: statusCode === 404 ? 'Article not found' : 'Catalog temporarily unavailable', fatal: true })
 }

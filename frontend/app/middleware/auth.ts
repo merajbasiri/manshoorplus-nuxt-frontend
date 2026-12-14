@@ -3,6 +3,8 @@
 export default defineNuxtRouteMiddleware(async (to) => {
   if (import.meta.server) return
   const { fetchUser } = useAuth()
-  const user = await fetchUser(true)
+  let user
+  try { user = await fetchUser(true) }
+  catch { throw createError({ statusCode: 503, statusMessage: 'Authentication temporarily unavailable', fatal: true }) }
   if (!user) return navigateTo({ path: '/auth/login', query: { redirect: to.fullPath } })
 })

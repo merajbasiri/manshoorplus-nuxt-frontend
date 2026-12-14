@@ -11,7 +11,8 @@ export interface SeoInput {
   contentDescription?: string
   publishedAt?: string | null
 }
-export function validDetailSlug(value: unknown): value is string
+export function validDetailSlug(value: unknown, kind?: 'course' | 'article'): value is string
+export function validDetailRecord(value: unknown, slug: string): boolean
 export function normalizePath(path: unknown): string
 export function publicPath(path: unknown): boolean
 export function cleanText(value: unknown): string
