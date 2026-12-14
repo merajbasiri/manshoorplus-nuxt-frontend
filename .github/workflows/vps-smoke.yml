@@ -13,6 +13,7 @@ jobs:
     timeout-minutes: 20
     env:
       COURSE_REGISTRATION_ENABLED: 'true'
+      AUTH_SESSIONS_ENABLED: 'true'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -130,6 +131,49 @@ jobs:
               assert db.scalar(select(func.count()).select_from(RegistrationHistory).where(RegistrationHistory.registration_id==rows[0].id))==1
               assert db.get(CourseSession,'22222222-2222-4222-8222-222222222222').remaining_capacity==2
           PY
+      - name: Verify authentication and session lifecycle through Nitro
+        run: |
+          set -euo pipefail
+          docker compose exec -T frontend node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict'
+          const origin = 'http://127.0.0.1:3000'
+          const auth = origin + '/api/auth/'
+          const identity = {full_name:'CI Auth Test',email:'ci-auth@example.com',password:'Disposable-CI-Test-12345!'}
+          const credentials = {email:identity.email,password:identity.password}
+          const request = (path, method='GET', body, cookie='', source=origin) => fetch(auth+path,{method,headers:{...(source?{Origin:source}:{}),...(body?{'Content-Type':'application/json'}:{}),...(cookie?{Cookie:cookie}:{})},...(body?{body:JSON.stringify(body)}:{})})
+          const cookies = response => response.headers.getSetCookie().filter(x=>x.startsWith('__Host-mp_')).map(x=>x.split(';')[0]).join('; ')
+          assert.equal((await request('register','POST',identity,'','https://example.invalid')).status,403)
+          assert.equal((await request('register','POST',identity,'','')).status,403)
+          assert.equal((await request('register','POST',{...identity,role:'admin'})).status,422)
+          const registered = await request('register','POST',identity)
+          assert.equal(registered.status,200)
+          const publicBody=await registered.json()
+          assert.deepEqual(Object.keys(publicBody).sort(),['expires_in','user'])
+          assert.match(registered.headers.get('cache-control')||'',/no-store/)
+          const setCookies=registered.headers.getSetCookie().filter(x=>x.startsWith('__Host-mp_'))
+          assert.equal(setCookies.length,2)
+          for(const c of setCookies) {assert.match(c,/HttpOnly/i);assert.match(c,/Secure/i);assert.match(c,/SameSite=Lax/i)}
+          const first=cookies(registered)
+          const login=await request('login','POST',credentials)
+          assert.equal(login.status,200)
+          let second=cookies(login)
+          assert.equal((await request('me','GET',undefined,second)).status,200)
+          assert.equal((await request('sessions')).status,401)
+          const list=await request('sessions','GET',undefined,second)
+          assert.equal(list.status,200)
+          const sessions=(await list.json()).items
+          assert.equal(sessions.length,2)
+          assert.equal(sessions.filter(s=>s.current).length,1)
+          const other=sessions.find(s=>!s.current)
+          assert.equal((await request('sessions/'+other.id,'DELETE',undefined,second,'https://example.invalid')).status,403)
+          assert.equal((await request('sessions/'+other.id,'DELETE',undefined,second)).status,204)
+          assert.equal((await request('me','GET',undefined,first)).status,401)
+          const rotated=await request('refresh','POST',undefined,second)
+          assert.equal(rotated.status,200)
+          second=cookies(rotated)
+          assert.equal((await request('logout-all','POST',undefined,second)).status,204)
+          assert.equal((await request('me','GET',undefined,second)).status,401)
+          JS
       - name: Dispose test containers and volumes
         if: always()
         run: docker compose down -v

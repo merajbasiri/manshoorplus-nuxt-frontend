@@ -62,7 +62,11 @@ export function useAuth() {
     user.value = null; checked.value = true
   }
 
-  return { user: readonly(user), checked: readonly(checked), fetchUser, login, register, refresh, logout }
+  async function logoutAll() {
+    await $fetch('/api/auth/logout-all', {method:'POST',retry:0})
+    user.value = null; checked.value = true
+  }
+  return { user: readonly(user), checked: readonly(checked), fetchUser, login, register, refresh, logout, logoutAll }
 }
 
 function errorStatus(error: unknown) {

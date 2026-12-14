@@ -20,7 +20,7 @@ import type { NavigationMenuItem } from "@nuxt/ui";
 const appConfig = useAppConfig();
 const colorMode = useColorMode();
 const { user, fetchUser } = useAuth();
-onMounted(() => { void fetchUser(); });
+onMounted(() => { void fetchUser().catch(() => {}); });
 
 /** باز/بسته بودن منوی موبایل (از طریق v-model:open روی UHeader) */
 const menuOpen = ref(false);
